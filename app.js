@@ -39,14 +39,14 @@ function pourOf(n) {
 const idle = f => self.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 60);
 const SHAPES = ['Cut to shape', 'Round', 'Poster'], EDGES = ['White', 'Black'], ROOMS = ['Garage', 'Living room', 'Shop', 'Desk', 'My wall'];
 
-// cut: the piece lifted out of its photo. edge: the color of its sides. ask: an original people can order as is, with a hint for what to change. Pieces without it are ordered with the customer's own art
+// cut: the piece lifted out of its photo. edge: the color of its sides. ask: an original people can order as is, with a hint for what to change. Pieces without it are ordered with the customer's own art. similar: someone else's logo, so it has no page and opens the studio instead
 const WORK = [
   { f: 'cut-money.webp', r: 2.5, edge: '#d9d6cf', ask: 'Another word? Different colors?', t: 'Money', d: 'Graffiti lettering over a dollar bill, sealed with a thick white edge.', a: 'Long dollar bill resin piece with MONEY in yellow graffiti letters', make: { t: 'Money', font: 'Tag', shape: 'Poster', color: 'Agave', edge: 'White', size: 40 } },
   { f: 'cut-hundred.webp', r: 2.068, edge: '#e2e4e6', ask: 'Different colors? A name on it?', t: 'The hundred', d: 'Ben Franklin in full color, with rounded corners and a thick white edge.', a: 'Colorful hundred dollar bill resin piece with Benjamin Franklin', make: { mode: 'pic', shape: 'Cut to shape', color: 'Night bloom', edge: 'White', size: 44 } },
   { f: 'cut-drac.webp', r: 1.25, edge: '#d4d6d6', t: 'Drac', d: 'Cut to the exact shape of the art, with a clean white edge.', a: 'Resin cutout of a short rifle with orange wood panels', make: { mode: 'pic', shape: 'Cut to shape', color: 'Canyon', edge: 'White', size: 36 } },
   { f: 'cut-world.webp', r: 2, edge: '#17171b', t: 'The world is yours', d: 'A black-edged poster with pink spray lettering and cash flying everywhere.', a: 'Black-edged dollar bill poster with pink lettering reading The World Is Yours', make: { t: 'The world is mine', font: 'Tag', shape: 'Poster', color: 'Prickly pear', edge: 'Black', size: 40 } },
   { f: 'cut-sun.webp', r: 0.988, edge: '#0e0d0d', t: 'Sun', d: 'Every ray cut by shape, domed and finished in black.', a: 'Glossy cartoon sun with star eyes and a crown of thorns', make: { mode: 'pic', shape: 'Cut to shape', color: 'Canyon', edge: 'Black', size: 26 } },
-  { f: 'cut-jacky.webp', r: 1.015, edge: '#d3127c', glow: '#ff2fae', ask: 'Your shop name and what you sell', t: 'Crafts by Jacky', d: 'A round sign for a real shop, with lights all the way around the rim.', a: 'Round pink resin sign reading Crafts by Jacky, with a light-up rim', make: { t: 'Your Shop', font: 'Lowrider', shape: 'Round', color: 'Prickly pear', edge: 'Black', size: 30, room: 'Shop' } }];
+  { f: 'cut-jacky.webp', r: 1.015, edge: '#d3127c', glow: '#ff2fae', similar: true, t: 'Crafts by Jacky', d: 'Made for a real shop, with lights all the way around the rim. Got a business? Put your logo on one.', a: 'Round pink resin sign reading Crafts by Jacky, with a light-up rim', make: { mode: 'pic', shape: 'Round', color: 'Prickly pear', edge: 'Black', size: 30, room: 'Shop' } }];
 // One series, shown together
 const LINEUP = [
   { f: 'cut-statue.webp', r: 0.723, edge: '#d9d6cf', t: 'Marble and plaid', d: 'A marble statue, torn plaid and a safety pin, all in one piece.', a: 'Marble and plaid resin piece', make: { mode: 'pic', shape: 'Cut to shape', color: 'Obsidian', edge: 'White', size: 24 } },
@@ -55,7 +55,7 @@ const LINEUP = [
   { f: 'cut-heart.webp', r: 0.83, edge: '#d9d6cf', t: 'Torn heart', d: 'Torn polka dots, stitches, safety pins and a red heart.', a: 'Torn heart resin piece', make: { mode: 'pic', shape: 'Cut to shape', color: 'Ember', edge: 'White', size: 24 } },
   { f: 'cut-bandana.webp', r: .717, edge: '#d9d6cf', t: 'Bandana', d: 'Black and white bandana print from edge to edge.', a: 'Bandana resin piece', make: { mode: 'pic', shape: 'Cut to shape', color: 'Obsidian', edge: 'White', size: 24 } },
   { f: 'cut-camo.webp', r: 1.058, edge: '#d9d6cf', t: 'Camo hug', d: 'A gray figure, green camo and a pink burst, cut to shape.', a: 'Camo hug resin piece', make: { mode: 'pic', shape: 'Cut to shape', color: 'Agave', edge: 'White', size: 24 } }];
-const PIECES = [...WORK, ...LINEUP], slugOf = w => 'piece-' + w.f.slice(4, -5); // each piece has its own page at #piece-name
+const PIECES = [...WORK, ...LINEUP].filter(w => !w.similar), slugOf = w => 'piece-' + w.f.slice(4, -5); // each piece has its own page at #piece-name
 
 let D = { mode: 'words', t: DEF, font: 'Heavy', shape: 'Cut to shape', color: 'Canyon', finish: 'Poured', edge: 'White', size: 36, led: true, room: 'Garage' };
 let pic = null, wall = null, tab = 'design', poured = 1, touched = false, night = true, off = { x: 0, y: 0 }, geo = null;
@@ -381,9 +381,9 @@ $('clear').addEventListener('click', () => { mine = []; keep(); shelf() });
 // Each piece hangs in 3D: a stack of slices makes the thickness, and a sheen slides over the face as it turns
 const dir = phone ? 'img/phone/' : 'img/', cuts = phone ? 5 : 9;
 const slab = (f, alt) => `<span class="spin" data-m="${dir + f}"><i class="cast"><i></i></i>${Array.from({ length: cuts }, (_, n) => `<i class="side" style="transform:translateZ(${-22 + n * 20.8 / (cuts - 1)}px)"></i>`).join('')}<img src="${dir + f}" alt="${esc(alt)}" loading="lazy" decoding="async"><i class="sheen"></i></span>`;
-$('hang').innerHTML = WORK.map((w, i) => `<li${w.glow ? ' class="glows"' : ''} style="--r:${w.r};--e:${w.edge};--k:${w.glow || '#000'}"><button type="button" class="obj" data-i="${i}" aria-label="See ${esc(w.t)}">${slab(w.f, w.a)}</button><div><h3>${esc(w.t)}</h3><p>${esc(w.d)}</p><button type="button" class="btn" data-i="${i}">${phone ? 'I want one' : 'I want one like this'}</button></div></li>`).join('');
+$('hang').innerHTML = WORK.map((w, i) => `<li${w.glow ? ' class="glows"' : ''} style="--r:${w.r};--e:${w.edge};--k:${w.glow || '#000'}"><button type="button" class="obj" data-i="${i}" aria-label="${w.similar ? 'Design something similar to' : 'See'} ${esc(w.t)}">${slab(w.f, w.a)}</button><div><h3>${esc(w.t)}</h3><p>${esc(w.d)}</p><button type="button" class="btn" data-i="${i}">${w.similar ? 'Buy something similar' : phone ? 'I want one' : 'I want one like this'}</button></div></li>`).join('');
 $('line-l').innerHTML = LINEUP.map((d, i) => `<li style="--r:${d.r};--e:${d.edge};--k:#000"><button type="button" class="obj" data-i="${i}" aria-label="See ${d.t}">${slab(d.f, d.a)}<b>${d.t}</b></button></li>`).join('');
-for (const [id, list] of [['hang', WORK], ['line-l', LINEUP]]) $(id).addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) goPiece(list[b.dataset.i]) });
+for (const [id, list] of [['hang', WORK], ['line-l', LINEUP]]) $(id).addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) { const w = list[b.dataset.i]; w.similar ? start(w.make) : goPiece(w) } });
 
 /* ---------- A page for every piece. The address picks it, so each one can be linked and Back works ---------- */
 let wanted = null, came = false, twirl = () => { };
