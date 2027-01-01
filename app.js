@@ -386,10 +386,12 @@ $('line-l').innerHTML = LINEUP.map((d, i) => `<li style="--r:${d.r};--e:${d.edge
 for (const [id, list] of [['hang', WORK], ['line-l', LINEUP]]) $(id).addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) { const w = list[b.dataset.i]; w.similar ? start(w.make) : goPiece(w) } });
 
 /* ---------- A page for every piece. The address picks it, so each one can be linked and Back works ---------- */
+const MAKE = { '#make-name': { mode: 'words' }, '#make-logo': { mode: 'pic', shape: 'Round' } }; // other pages link here to open the studio ready to go
 let wanted = null, came = false, twirl = () => { };
 opts('w-size', ['24 in', '36 in', '48 in', 'Not sure'], 'wsize');
 function goPiece(w) { came = true; location.hash = slugOf(w) }
 function route() {
+  const go = MAKE[location.hash]; if (go) { D = { ...D, ...go }; tab = 'design'; tool.design = 'words'; plain(); edit({}); setTimeout(() => $('studio').scrollIntoView({ behavior: 'instant' }), 60); return }
   const w = PIECES.find(p => '#' + slugOf(p) === location.hash), d = $('want'); if (!w) { if (d.open) d.close(); return }
   wanted = w; const own = !!w.ask, pour = pourOf(w.make.color);
   $('w-t').textContent = w.t; $('w-d').textContent = w.d; $('w-l').textContent = own ? "Anything you'd change?" : 'What should yours have on it?'; $('w-note').value = ''; $('w-note').placeholder = own ? w.ask : 'Your logo, your art, your idea'; $('w-note').required = !own; $('w-why').hidden = own;
