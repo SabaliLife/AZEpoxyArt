@@ -11,14 +11,14 @@ const SKY = {
   Night: ['#060506', '#3b0609', '#a80f16', '#b9bcc1', '#e0a91b']
 };
 const POURS = {
-  Canyon: ['#2b0f09', '#a5391a', '#d9713b', '#f2e0cd', '#16958e'],
-  Turquoise: ['#03181b', '#0c6f70', '#21b3a8', '#c9efe6', '#b5622d'],
-  Monsoon: ['#050a1c', '#16307e', '#3a67e0', '#dbe6ff', '#7b57d8'],
-  Ember: ['#080607', '#5e080d', '#d8141c', '#d9dbde', '#e0a91b'],
-  Obsidian: ['#050505', '#26282b', '#7d858d', '#eef1f3', '#a45a2c'],
-  Agave: ['#04140c', '#0e5a31', '#2c9a55', '#d3ead2', '#c9a877'],
-  'Night bloom': ['#0b0418', '#3c1a86', '#7d48dc', '#e6dafc', '#1fa79f'],
-  'Prickly pear': ['#1b0310', '#8c0f46', '#d32a6d', '#f6cfd6', '#2f8a52']
+  Canyon: ['#2b0f09', '#bf4a22', '#d9713b', '#f2e0cd', '#16958e'],
+  Turquoise: ['#03181b', '#13938f', '#21b3a8', '#c9efe6', '#b5622d'],
+  Monsoon: ['#050a1c', '#2450bd', '#3a67e0', '#dbe6ff', '#7b57d8'],
+  Ember: ['#1a0305', '#b00d15', '#f01c25', '#eceef0', '#f0b92a'],
+  Obsidian: ['#0c0c0e', '#565b61', '#9aa1a8', '#f6f8f9', '#d8141c'],
+  Agave: ['#04140c', '#1a8048', '#2c9a55', '#d3ead2', '#c9a877'],
+  'Night bloom': ['#0b0418', '#6334c6', '#7d48dc', '#e6dafc', '#1fa79f'],
+  'Prickly pear': ['#1b0310', '#bb1c60', '#d32a6d', '#f6cfd6', '#2f8a52']
 };
 const NOISE = `#version 300 es
 precision highp float;

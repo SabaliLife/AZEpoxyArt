@@ -113,17 +113,19 @@ function picArt(edge, glow) { // cached, since outlines take a moment to grow
 
 /* ---------- Draw one piece as SVG ---------- */
 const cx = canvas(1, 1).getContext('2d');
+// Script lettering stays joined; everything else gets a little air so outlines do not close the gaps
+const JOINED = ['Lowrider', 'Night drive', 'Diner'], AIR = { Drip: .05, Speed: .06, Future: .05, Saloon: .05, Western: .04, Metal: .04 };
+// Tries every way to break the words into up to four lines and keeps the one that reads biggest
 function lines(d) {
-  const ws = (d.t.trim() || DEF).split(/\s+/), L = [], [f, wt] = FONTS[d.font];
-  for (const w of ws) { const l = L[L.length - 1]; l && (l + ' ' + w).length <= 6 || L.length > 3 ? L[L.length - 1] += ' ' + w : L.push(w) }
-  cx.font = `${wt} 100px ${f}, sans-serif`; let y = 0;
-  return L.map(t => {
-    const m = cx.measureText(t), fs = Math.min(300, Math.max(60, 64000 / m.width)), w = m.width * fs / 100;
-    y += m.actualBoundingBoxAscent * fs / 100; const o = { t, fs, y, w }; y += m.actualBoundingBoxDescent * fs / 100; o.b = y; y += 30; return o;
-  });
+  const ws = (d.t.trim() || DEF).replace(/[–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').split(/\s+/), [f, wt] = FONTS[d.font], ls = JOINED.includes(d.font) ? 0 : AIR[d.font] ?? .025, seen = {};
+  cx.font = `${wt} 100px ${f}, sans-serif`;
+  const size = t => seen[t] ||= (m => ({ w: m.actualBoundingBoxLeft + m.actualBoundingBoxRight + ls * 100 * ([...t].length - 1), c: (m.actualBoundingBoxRight - m.actualBoundingBoxLeft - m.width) / 2, a: m.actualBoundingBoxAscent, b: m.actualBoundingBoxDescent }))(cx.measureText(t));
+  const lay = L => { let y = 0, W = 0, lo = 999, hi = 0; const o = L.map(t => { const m = size(t), fs = Math.min(300, 640 / m.w * 100), w = m.w * fs / 100; y += m.a * fs / 100; const l = { t, fs, y, w, ls: ls * fs, dx: ls * fs / 2 - m.c * fs / 100 }; y += m.b * fs / 100; l.b = y; y += 30; W = Math.max(W, w); lo = Math.min(lo, fs); hi = Math.max(hi, fs); return l }); return { o, lo, score: lo / Math.max(W, (y - 30) * .9) * (hi / lo > 2.2 ? .8 : 1) * (1 - .04 * L.length) } };
+  let best = null; const split = (i, L) => { if (i === ws.length) { const r = lay(L); if (!best || r.score > best.score) best = r; return } for (let j = L.length === 3 ? ws.length : i + 1; j <= ws.length; j++) split(j, [...L, ws.slice(i, j).join(' ')]) };
+  split(0, []); best.o.q = Math.max(.42, Math.min(1, best.lo / 185)); return best.o;
 }
 function build(d, id) {
-  const [c, dk, gl = c] = COLORS[d.color], wet = d.finish !== 'Solid' && pourOf(d.color), face = wet ? `url(#${slug(d.color)})` : d.color === 'Obsidian' ? `url(#${id}chr)` : c, black = d.edge === 'Black', edge = black ? '#000' : '#fff', side = black ? '#3a3a3a' : '#bdb8b2';
+  const [c, dk, gl = c] = COLORS[d.color], wet = d.finish !== 'Solid' && pourOf(d.color), face = wet ? `url(#${id}fx)` : d.color === 'Obsidian' ? `url(#${id}chr)` : c, black = d.edge === 'Black', edge = black ? '#000' : '#fff', side = black ? '#3a3a3a' : '#bdb8b2';
   const U = n => `url(#${id}${n})`; let box, body, sil, clip = '';
   const im = (u, w, h, a = '') => `<image href="${u}" width="${w}" height="${h}" ${a}/>`;
   if (d.mode === 'pic' && pic) {
@@ -138,24 +140,25 @@ function build(d, id) {
       sil = () => S(`fill="${gl}" stroke="${gl}" stroke-width="40"`);
     }
   } else {
-    const L = lines(d), [f, wt] = FONTS[d.font], W = Math.max(...L.map(l => l.w)), H = L[L.length - 1].b, m = W / 2, cut = d.shape === 'Cut to shape', thin = !FONTS[d.font][4];
-    const T = a => `<g ${a} stroke-linejoin="round" stroke-linecap="round" font-family="${f}, sans-serif" font-weight="${wt}" text-anchor="middle">${L.map(l => `<text x="${m}" y="${l.y}" font-size="${l.fs}">${esc(l.t)}</text>`).join('')}</g>`;
+    const L = lines(d), [f, wt] = FONTS[d.font], W = Math.max(...L.map(l => l.w)), H = L[L.length - 1].b, m = W / 2, cut = d.shape === 'Cut to shape', thin = !FONTS[d.font][4], q = L.q, n = v => +(v * q).toFixed(1);
+    const T = a => `<g ${a} stroke-linejoin="round" stroke-linecap="round" font-family="${f}, sans-serif" font-weight="${wt}" text-anchor="middle">${L.map(l => `<text x="${m}" y="${l.y}" font-size="${l.fs}" dx="${l.dx}"${l.ls ? ` letter-spacing="${l.ls}"` : ''}>${esc(l.t)}</text>`).join('')}</g>`;
     if (cut) {
-      const o = 33; box = [-o, -o, W + 2 * o, H + 2 * o];
-      body = g => T(`fill="${side}" stroke="${side}" stroke-width="66" transform="translate(8 10)"`) + `<g ${g ? `filter="${U('dome')}"` : ''}>${T(`fill="${edge}" stroke="${edge}" stroke-width="66"`)}${black ? '' : T('fill="#000" stroke="#000" stroke-width="34"')}</g>` + T(`fill="${dk}" stroke="${dk}" stroke-width="${thin ? 10 : 8}" transform="translate(5 6)"`) + `<g ${g ? `filter="${U('puff')}"` : ''}>${T(`fill="${face}" stroke="${face}" stroke-width="${thin ? 5 : 0}"`)}</g>`;
-      sil = () => T(`fill="${gl}" stroke="${gl}" stroke-width="80"`);
+      const o = n(33); box = [-o, -o, W + 2 * o, H + 2 * o];
+      body = g => T(`fill="${side}" stroke="${side}" stroke-width="${n(66)}" transform="translate(${n(8)} ${n(10)})"`) + `<g ${g ? `filter="${U('dome')}"` : ''}>${T(`fill="${edge}" stroke="${edge}" stroke-width="${n(66)}"`)}${black ? '' : T(`fill="#000" stroke="#000" stroke-width="${n(30)}"`)}</g>` + T(`fill="${dk}" stroke="${dk}" stroke-width="${n(thin ? 10 : 7)}" transform="translate(${n(4)} ${n(5)})"`) + `<g ${g ? `filter="${U('puff')}"` : ''}>${T(`fill="${face}" stroke="${face}" stroke-width="${thin ? n(6) : 0}"`)}</g>`;
+      sil = () => T(`fill="${gl}" stroke="${gl}" stroke-width="${n(80)}"`);
     } else {
       const r = Math.max(...L.map(l => Math.max(Math.hypot(l.w / 2, l.y - l.fs * .72 - H / 2), Math.hypot(l.w / 2, l.b - H / 2)))) + 48, R = d.shape === 'Round';
       const S = a => R ? `<circle cx="${m}" cy="${H / 2}" r="${r}" ${a}/>` : `<rect x="-76" y="-66" width="${W + 152}" height="${H + 132}" rx="18" ${a}/>`;
-      const q = R ? [m - r, H / 2 - r, 2 * r, 2 * r] : [-76, -66, W + 152, H + 132]; box = [q[0] - 10, q[1] - 10, q[2] + 20, q[3] + 20]; clip = `<clipPath id="${id}in">${S('')}</clipPath>`;
-      const sw = Array.from({ length: 9 }, (_, i) => { const y = q[1] + q[3] * (i - .2) / 8, w = q[2] / 4, a = 30 + i * 17 % 50; return `<path d="M${q[0]} ${y}c${w} ${-a} ${w * 1.2} ${a} ${w * 2} ${a * .3}s${w} ${-a} ${w * 2} ${a * .4}" fill="none" stroke="${i % 2 ? '#fff' : dk}" stroke-width="${10 + i * 13 % 34}" opacity="${i % 2 ? .28 : .42}"/>` }).join('');
-      body = g => S(`fill="${side}" stroke="${side}" stroke-width="18" transform="translate(8 10)"`) + `<g ${g ? `filter="${U('dome')}"` : ''}><g clip-path="${U('in')}">${S(`fill="${face}"`)}${wet ? '' : sw}</g>${S(`fill="none" stroke="${edge}" stroke-width="20"`)}</g>` + T('fill="#000" stroke="#000" stroke-width="34"') + `<g ${g ? `filter="${U('puff')}"` : ''}>${T('fill="#fff"')}</g>`;
+      const bx = R ? [m - r, H / 2 - r, 2 * r, 2 * r] : [-76, -66, W + 152, H + 132]; box = [bx[0] - 10, bx[1] - 10, bx[2] + 20, bx[3] + 20]; clip = `<clipPath id="${id}in">${S('')}</clipPath>`;
+      const sw = Array.from({ length: 9 }, (_, i) => { const y = bx[1] + bx[3] * (i - .2) / 8, w = bx[2] / 4, a = 30 + i * 17 % 50; return `<path d="M${bx[0]} ${y}c${w} ${-a} ${w * 1.2} ${a} ${w * 2} ${a * .3}s${w} ${-a} ${w * 2} ${a * .4}" fill="none" stroke="${i % 2 ? '#fff' : dk}" stroke-width="${10 + i * 13 % 34}" opacity="${i % 2 ? .28 : .42}"/>` }).join('');
+      body = g => S(`fill="${side}" stroke="${side}" stroke-width="18" transform="translate(8 10)"`) + `<g ${g ? `filter="${U('dome')}"` : ''}><g clip-path="${U('in')}">${S(`fill="${face}"`)}${wet ? '' : sw}</g>${S(`fill="none" stroke="${edge}" stroke-width="20"`)}</g>` + T(`fill="#000" stroke="#000" stroke-width="${n(32)}"`) + `<g ${g ? `filter="${U('puff')}"` : ''}>${T('fill="#fff"')}</g>`;
       sil = () => S(`fill="${gl}" stroke="${gl}" stroke-width="40"`);
     }
   }
   const [x, y, w, h] = box, area = p => `filterUnits="userSpaceOnUse" x="${x - p}" y="${y - p}" width="${w + 2 * p}" height="${h + 2 * p}" color-interpolation-filters="sRGB"`;
   const spec = (n, b, k, e) => `<filter id="${id}${n}" ${area(30)}><feGaussianBlur in="SourceAlpha" stdDeviation="${b}" result="b"/><feSpecularLighting in="b" surfaceScale="${k}" specularConstant="1" specularExponent="${e}" lighting-color="#fff" result="s"><fePointLight x="${x + w * .28}" y="${y - 50}" z="320"/></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="g"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="g"/></feMerge></filter>`;
-  return { box, body, sil, color: gl, defs: `<linearGradient id="${id}chr" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".3" stop-color="#c4d0da"/><stop offset=".49" stop-color="#7f8d99"/><stop offset=".52" stop-color="#333d46"/><stop offset=".68" stop-color="#8f9ca8"/><stop offset="1" stop-color="#f6f9fb"/></linearGradient>` + spec('dome', 10, 7, 34) + spec('puff', 7, 8, 22) + `<filter id="${id}glow" ${area(330)}><feGaussianBlur stdDeviation="26" result="a"/><feGaussianBlur in="SourceGraphic" stdDeviation="85" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="a"/></feMerge></filter><filter id="${id}sh" ${area(90)}><feGaussianBlur stdDeviation="12"/></filter>` + clip };
+  const fx = Math.max(1000, w + 60, h + 60);
+  return { box, body, sil, color: gl, defs: (wet ? `<pattern id="${id}fx" width="${fx}" height="${fx}" x="${x + w / 2 - fx / 2}" y="${y + h / 2 - fx / 2}" patternUnits="userSpaceOnUse"><image href="${wet.u}" width="${fx}" height="${fx}"/></pattern>` : '') + `<linearGradient id="${id}chr" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".3" stop-color="#c4d0da"/><stop offset=".49" stop-color="#7f8d99"/><stop offset=".52" stop-color="#333d46"/><stop offset=".68" stop-color="#8f9ca8"/><stop offset="1" stop-color="#f6f9fb"/></linearGradient>` + spec('dome', 10, 7, 34) + spec('puff', 7, 8, 22) + `<filter id="${id}glow" ${area(330)}><feGaussianBlur stdDeviation="26" result="a"/><feGaussianBlur in="SourceGraphic" stdDeviation="85" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="a"/></feMerge></filter><filter id="${id}sh" ${area(90)}><feGaussianBlur stdDeviation="12"/></filter>` + clip };
 }
 // A finished piece on its own, for cards and the order summary
 function card(d, id, glow = true) {
@@ -197,7 +200,7 @@ function paint() {
     + `<circle class="lit tint" cx="${px}" cy="${py}" r="${R}" fill="url(#amb)"/>`
     + (mine ? '' : `<g class="dim furn">${FURN[D.room] || FURN.Garage}</g>`)
     + `<g id="piece" transform="translate(${px} ${py}) scale(${k}) translate(${-x - w / 2} ${-y - h / 2})"><g class="day" filter="url(#msh)" opacity=".4" transform="translate(18 26)" style="--b:0"><g class="ink">${p.sil()}</g></g><g class="lit" filter="url(#mglow)">${p.sil()}</g><g class="flat">${p.body(false)}</g><g clip-path="url(#lvl)">${p.body(true)}</g><path id="wave" fill="none" stroke="${POUR[D.color] ? `url(#${slug(D.color)})` : '#fff'}" stroke-width="26" stroke-linecap="round" opacity="0"/><path id="stream" fill="${POUR[D.color] ? `url(#${slug(D.color)})` : '#fff'}" opacity="0"/></g>`;
-  level(poured); document.documentElement.style.setProperty('--c', COLORS[D.color][0]);
+  level(poured || 1); document.documentElement.style.setProperty('--c', COLORS[D.color][0]);
 }
 function level(q, t = 0) { // how far down the resin has run
   const { x, y, w, h } = geo, a = x - 8, b = x + w + 8, Y = y - 40 + (h + 90) * q, n = 8, s = (b - a) / n; let d = `M${a} ${Y}`;
@@ -212,7 +215,7 @@ let view = null, raf = 0;
 function target() {
   const s = $('scene'), W = s.clientWidth || 800, H = s.clientHeight || 500, wide = innerWidth > 900, L = wide ? $('panel').getBoundingClientRect().right - s.getBoundingClientRect().left + 10 : 0, top = wide ? 74 : Math.min(84, H * .2);
   const r = tab === 'wall' ? (D.room === 'My wall' && wall ? [0, -650, 1300, 1300 * wall.r] : [20, -470, 1180, 1080]) : [geo.px, geo.py, geo.W * 1.34, geo.H * 1.34];
-  const fw = W - L, fh = H - top, k = Math.min(fw / r[2], fh / r[3]);
+  const fw = W - L, fh = (wide && tab !== 'wall' ? Math.min(H, innerHeight - 84) : H) - top, k = Math.min(fw / r[2], fh / r[3]);
   return [r[0] - (L + fw / 2) / k, r[1] - (top + fh / 2) / k, W / k, H / k];
 }
 function look(ms = 700) {
@@ -224,6 +227,7 @@ function look(ms = 700) {
 /* ---------- Panel ---------- */
 // Lettering samples download as they scroll into view, not all at once
 let sample = 'Design'; const loaded = new Set();
+new IntersectionObserver(e => $('panel').classList.toggle('in', e[0].isIntersecting), { rootMargin: '0px 0px -55% 0px' }).observe($('panel'));
 const fit = () => all('#o-font em').forEach((e, i) => { const f = Object.values(FONTS)[i]; if (!loaded.has(f[0])) return; if (e.textContent === sample && e.dataset.ok) return; cx.font = `${f[1]} 22px '${f[0]}'`; e.textContent = sample; e.dataset.ok = 1; e.style.cssText = `font-family:'${f[0]}';font-weight:${f[1]};font-size:${Math.max(9, Math.min(22, 22 * 98 / cx.measureText(sample).width))}px` });
 const need = async f => { if (loaded.has(f[0])) return; try { await document.fonts.load(`${f[1]} 100px ${f[0]}`); loaded.add(f[0]); fit() } catch { } };
 const opts = (id, list, key, draw) => { $(id).innerHTML = list.map(v => `<label><input type="radio" name="${key}" id="${key}-${v.replace(/\W/g, '')}" value="${v}"${key === 'color' ? ` aria-label="${v}"` : ''}><span${draw ? draw(v) : `>${v}`}</span></label>`).join('') };
@@ -248,7 +252,7 @@ function tools() {
 function sync() {
   const w = D.mode === 'words';
   for (const k of ['mode', 'shape', 'edge', 'finish', 'room', 'font', 'color']) all(`[name=${k}]`).forEach(e => e.checked = e.value === D[k]);
-  { const t = D.t === DEF ? '' : D.t; if ($('words').value !== t) $('words').value = t; const show = (D.t.trim() || DEF).split(/\s+/)[0].slice(0, 9); sample = show; fit() } $('size').value = D.size; $('led').checked = D.led; $('sz').textContent = `${D.size} in`;
+  { const t = D.t === DEF ? '' : D.t; if ($('words').value !== t) $('words').value = t; const show = (D.t.trim() || DEF).split(/\s+/)[0].slice(0, 12); sample = show; fit() } $('size').value = D.size; $('led').checked = D.led; $('sz').textContent = `${D.size} in`;
   $('w-words').hidden = !w; $('w-pic').hidden = w; $('g-font').hidden = !w; $('up').textContent = pic ? 'Change picture' : 'Choose a picture'; $('bgrow').hidden = !(pic?.cut && D.shape === 'Cut to shape'); $('l-color').textContent = `${w ? 'Color' : 'Light color'}: ${D.color}`; $('g-finish').hidden = !w || !pourOf(D.color);
   $('w-wall').hidden = D.room !== 'My wall'; $('upw').textContent = wall ? 'Change wall photo' : 'Add a photo of your wall';
   all('[role=tab]').forEach(b => { const on = b.dataset.tab === tab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('p-' + b.dataset.tab).hidden = !on });
@@ -258,7 +262,8 @@ function sync() {
   $('msg').textContent = touched && ready() ? message() : 'Start on the Design tab. Type a name or add a picture, and your message writes itself.'; $('ask').hidden = !(touched && ready()); tools(); $('b-name').textContent = label(D); $('t-go').textContent = touched && ready() ? 'Get a quote' : 'Start designing'; $('t-p').textContent = touched && ready() ? `${label(D)} is one message away from being real.` : 'Give it a name, a logo or a wild idea. It takes about a minute.'; $('b-info').textContent = `${D.shape}, ${D.size} in`;
   $('note').textContent = '';
 }
-function edit(ch, flat = true) { Object.assign(D, ch); if (flat) { poured = 0; touched = true; cancelAnimationFrame(pr) } paint(); sync(); look(tab === 'wall' ? 0 : 250); if (D.mode === 'words' && !loaded.has(FONTS[D.font][0])) need(FONTS[D.font]).then(() => { paint(); look(150) }); if (tab === 'design') $('bar').classList.toggle('mine', touched && !!ready()) }
+let turn = 0;
+function edit(ch, flat = true, go) { const me = go || ++turn, ft = ch.font && FONTS[ch.font]; if (ft && !go && !loaded.has(ft[0])) return void Promise.race([need(ft), new Promise(r => setTimeout(r, 2500))]).then(() => me === turn && edit(ch, flat, me)); Object.assign(D, ch); if (flat) { poured = 0; touched = true; cancelAnimationFrame(pr) } paint(); sync(); look(tab === 'wall' ? 0 : 250); if (D.mode === 'words' && !loaded.has(FONTS[D.font][0])) need(FONTS[D.font]).then(() => { paint(); look(150) }); if (tab === 'design') $('bar').classList.toggle('mine', touched && !!ready()) }
 // On phones the studio fills the screen, so line it up before each step
 function rise() { if (innerWidth <= 900 && Math.abs($('studio').getBoundingClientRect().top) > 30) toStudio() }
 function goTab(t) { tab = t; sync(); look(); rise() }
