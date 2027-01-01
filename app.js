@@ -1,0 +1,358 @@
+// AZ Epoxy Art studio. Plain JavaScript, no build step.
+// Everything a visitor designs or uploads stays in their browser until they send it in a DM.
+{
+const IG = 'https://ig.me/m/azepoxyart';
+const $ = i => document.getElementById(i), all = (q, el = document) => [...el.querySelectorAll(q)];
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+// Arizona colors: [solid color, shadow side, light color, what it looks like]
+const COLORS = { Canyon: ['#cf5a2b', '#4c1508', '#ff7f45', 'copper, rust and bone'], Turquoise: ['#1ba69d', '#063c3e', '#35d6c8', 'turquoise with copper veins'], Monsoon: ['#3a67e0', '#0b1a4d', '#5b86ff', 'storm blue and white'], Ember: ['#e22d14', '#4d0603', '#ff4a24', 'black, red and orange'], Obsidian: ['#a9b2ba', '#17191b', '#dbe6f2', 'black and silver'], Agave: ['#2c9a55', '#06321a', '#48cf7b', 'desert green'], 'Night bloom': ['#8450e0', '#250d57', '#9f72ff', 'deep purple'], 'Prickly pear': ['#d32a6d', '#530726', '#ff4f93', 'cactus fruit red'] };
+const FONTS = { Heavy: ['Heavy', 400], Block: ['BlockHand', 400], Tag: ['TagHand', 400], Script: ['ScriptHand', 400], 'Old English': ['OldEnglish', 700] };
+const OLD = { Chunky: 'Heavy', White: 'Obsidian', Chrome: 'Obsidian', Red: 'Ember', Orange: 'Canyon', Gold: 'Canyon', Green: 'Agave', Blue: 'Monsoon', Purple: 'Night bloom', Pink: 'Prickly pear' }; // names used before the redesign
+const FINISH = ['Poured', 'Solid'];
+// One still pour per color, shared by every drawing on the page
+const POUR = {}, slug = n => 'pour' + n.replace(/\W/g, '');
+for (const n in COLORS) { const u = LIVE.still(n, 720, 720, 2.3, n.length); if (u) POUR[n] = { u, p: `<pattern id="${slug(n)}" width="1100" height="1100" x="-130" y="-130" patternUnits="userSpaceOnUse"><image href="${u}" width="1100" height="1100"/></pattern>` } }
+document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${Object.values(POUR).map(p => p.p).join('')}</defs></svg>`);
+const SHAPES = ['Cut to shape', 'Round', 'Poster'], EDGES = ['White', 'Black'], ROOMS = ['Garage', 'Living room', 'Shop', 'Desk', 'My wall'];
+
+// Sample designs people can start from
+const IDEAS = [
+  { n: 'The family name', t: 'Los Morales', font: 'Old English', shape: 'Cut to shape', color: 'Obsidian', edge: 'White', size: 42, room: 'Living room' },
+  { n: 'The barber shop', t: 'Fresh Cuts', font: 'Block', shape: 'Round', color: 'Ember', edge: 'Black', size: 36, room: 'Shop' },
+  { n: 'The car club', t: 'Low & Slow', font: 'Script', shape: 'Cut to shape', color: 'Monsoon', edge: 'White', size: 40, room: 'Garage' },
+  { n: 'The garage', t: 'Built not bought', font: 'Heavy', shape: 'Poster', color: 'Canyon', edge: 'Black', size: 36, room: 'Garage' },
+  { n: 'The area code', t: '520', font: 'Heavy', shape: 'Cut to shape', color: 'Turquoise', edge: 'White', size: 34, room: 'Living room' },
+  { n: 'The gamertag', t: 'GG EZ', font: 'Tag', shape: 'Cut to shape', color: 'Agave', edge: 'Black', size: 26, room: 'Desk' }];
+// cut: the piece lifted out of its photo. edge: the color of its sides
+const WORK = [
+  { f: 'cut-money.webp', r: 2.5, edge: '#d9d6cf', t: 'Money', d: 'Graffiti lettering over a dollar bill, sealed with a thick white edge.', a: 'Long dollar bill resin piece with MONEY in yellow graffiti letters', make: { t: 'Money', font: 'Tag', shape: 'Poster', color: 'Agave', edge: 'White', size: 40 } },
+  { f: 'cut-drac.webp', r: 1.25, edge: '#d4d6d6', t: 'Drac', d: 'Cut to the exact shape of the art, with a clean white edge.', a: 'Resin cutout of a short rifle with orange wood panels', make: { mode: 'pic', shape: 'Cut to shape', color: 'Canyon', edge: 'White', size: 36 } },
+  { f: 'cut-world.webp', r: 2, edge: '#17171b', t: 'The world is yours', d: 'A black-edged poster with pink spray lettering and cash flying everywhere.', a: 'Black-edged dollar bill poster with pink lettering reading The World Is Yours', make: { t: 'The world is mine', font: 'Tag', shape: 'Poster', color: 'Prickly pear', edge: 'Black', size: 40 } },
+  { f: 'cut-sun.webp', r: .98, edge: '#0e0d0d', t: 'Sun', d: 'Every ray cut by shape, domed and finished in black.', a: 'Glossy cartoon sun with star eyes and a crown of thorns', make: { mode: 'pic', shape: 'Cut to shape', color: 'Canyon', edge: 'Black', size: 26 } },
+  { f: 'jacky.jpg', photo: 1, r: .8, edge: '#1a1214', t: 'Crafts by Jacky', d: 'A round sign for a real shop, lit from behind.', a: 'Round resin sign reading Crafts by Jacky, glowing on a wall', make: { t: 'Your Shop', font: 'Script', shape: 'Round', color: 'Prickly pear', edge: 'Black', size: 30, room: 'Shop' } },
+  { f: 'stickers.jpg', photo: 1, r: .8, edge: '#d9d6cf', t: 'Sticker collage', d: 'A whole collection sealed in one piece. Pieces like this start at $60.', a: 'White-edged resin piece covered in a sticker collage', make: { mode: 'pic', shape: 'Cut to shape', color: 'Night bloom', edge: 'White', size: 24 } }];
+
+let D = { mode: 'words', t: 'Your Name', font: 'Heavy', shape: 'Cut to shape', color: 'Canyon', finish: 'Poured', edge: 'White', size: 36, led: true, room: 'Garage' };
+let pic = null, wall = null, tab = 'design', poured = 1, touched = false, night = true, off = { x: 0, y: 0 }, geo = null;
+const ready = () => D.mode === 'words' ? D.t.trim() : pic;
+
+/* ---------- Pictures: clear a plain background, then grow an outline ---------- */
+const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+async function open(file, max) {
+  const u = URL.createObjectURL(file);
+  try {
+    const i = new Image(); i.src = u; await i.decode();
+    const k = max / Math.max(i.naturalWidth, i.naturalHeight), c = canvas(Math.max(8, Math.round(i.naturalWidth * k)), Math.max(8, Math.round(i.naturalHeight * k)));
+    c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return c;
+  } finally { URL.revokeObjectURL(u) }
+}
+function cutout(full) {
+  const w = full.width, h = full.height, n = w * h, c = canvas(w, h), g = c.getContext('2d'); g.drawImage(full, 0, 0);
+  const I = g.getImageData(0, 0, w, h), d = I.data; let clear = 0, back = '#fff';
+  for (let i = 3; i < d.length; i += 4) if (d[i] < 20) clear++;
+  if (clear < n * .02) {
+    const at = (x, y) => { const i = (y * w + x) * 4; return [d[i], d[i + 1], d[i + 2]] }, far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    const k = [at(2, 2), at(w - 3, 2), at(2, h - 3), at(w - 3, h - 3)], bg = k.find(a => k.filter(b => far(a, b) < 40).length > 2);
+    if (!bg) return null;
+    back = `rgb(${bg})`;
+    const seen = new Uint8Array(n), st = [];
+    for (let x = 0; x < w; x++) st.push(x, (h - 1) * w + x);
+    for (let y = 0; y < h; y++) st.push(y * w, y * w + w - 1);
+    while (st.length) {
+      const p = st.pop(); if (seen[p]) continue; const i = p * 4;
+      if (Math.hypot(d[i] - bg[0], d[i + 1] - bg[1], d[i + 2] - bg[2]) > 52) continue;
+      seen[p] = 1; d[i + 3] = 0; clear++; const x = p % w;
+      x && st.push(p - 1); x < w - 1 && st.push(p + 1); p >= w && st.push(p - w); p < n - w && st.push(p + w);
+    }
+    if (clear < n * .03 || clear > n * .97) return null;
+    g.putImageData(I, 0, 0);
+  }
+  let a = w, b = h, e = 0, f = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 20) { a = Math.min(a, x); b = Math.min(b, y); e = Math.max(e, x); f = Math.max(f, y) }
+  if (e <= a || f <= b) return null;
+  const o = canvas(e - a + 1, f - b + 1); o.getContext('2d').drawImage(c, -a, -b); o.back = back; return o;
+}
+function ring(src, r, pad, color) {
+  const c = canvas(src.width + 2 * pad, src.height + 2 * pad), g = c.getContext('2d');
+  for (const q of [1, .75, .5, .25]) for (let k = 0; k < 90; k += q === 1 ? 1 : 3) g.drawImage(src, pad + Math.cos(k * Math.PI / 45) * r * q, pad + Math.sin(k * Math.PI / 45) * r * q);
+  g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; return c;
+}
+function picArt(edge, glow) { // cached, since outlines take a moment to grow
+  const key = edge + glow + $('bg').checked; if (pic.key === key) return pic.art;
+  const src = $('bg').checked && pic.cut || pic.full, k = Math.max(src.width, src.height) / 640, pad = Math.ceil(44 * k), out = ring(src, 34 * k, pad, edge), g = out.getContext('2d');
+  if (edge !== '#000') g.drawImage(ring(src, 15 * k, pad, '#000'), 0, 0);
+  g.drawImage(src, pad, pad);
+  const flat = c => ring(src, 34 * k, pad, c).toDataURL();
+  pic.key = key; return pic.art = { w: out.width / k, h: out.height / k, img: out.toDataURL(), side: flat(edge === '#000' ? '#3a3a3a' : '#bdb8b2'), glow: flat(glow) };
+}
+
+/* ---------- Draw one piece as SVG ---------- */
+const cx = canvas(1, 1).getContext('2d');
+function lines(d) {
+  const ws = (d.t.trim() || 'Your Name').split(/\s+/), L = [], [f, wt] = FONTS[d.font];
+  for (const w of ws) { const l = L[L.length - 1]; l && (l + ' ' + w).length <= 6 || L.length > 3 ? L[L.length - 1] += ' ' + w : L.push(w) }
+  cx.font = `${wt} 100px ${f}, sans-serif`; let y = 0;
+  return L.map(t => {
+    const m = cx.measureText(t), fs = Math.min(300, Math.max(60, 64000 / m.width)), w = m.width * fs / 100;
+    y += m.actualBoundingBoxAscent * fs / 100; const o = { t, fs, y, w }; y += m.actualBoundingBoxDescent * fs / 100; o.b = y; y += 30; return o;
+  });
+}
+function build(d, id) {
+  const [c, dk, gl = c] = COLORS[d.color], wet = d.finish !== 'Solid' && POUR[d.color], face = wet ? `url(#${slug(d.color)})` : d.color === 'Obsidian' ? `url(#${id}chr)` : c, black = d.edge === 'Black', edge = black ? '#000' : '#fff', side = black ? '#3a3a3a' : '#bdb8b2';
+  const U = n => `url(#${id}${n})`; let box, body, sil, clip = '';
+  const im = (u, w, h, a = '') => `<image href="${u}" width="${w}" height="${h}" ${a}/>`;
+  if (d.mode === 'pic' && pic) {
+    if (d.shape === 'Cut to shape') {
+      const p = picArt(edge, gl); box = [0, 0, p.w, p.h];
+      body = g => im(p.side, p.w, p.h, 'transform="translate(8 10)"') + im(p.img, p.w, p.h, g ? `filter="${U('dome')}"` : ''); sil = () => im(p.glow, p.w, p.h);
+    } else {
+      const q = pic.full.width / pic.full.height, r = d.shape === 'Round', w = r ? 600 : q > 1 ? 680 : 680 * q, h = r ? 600 : w / q; box = [-14, -14, w + 28, h + 28];
+      const S = a => r ? `<circle cx="300" cy="300" r="300" ${a}/>` : `<rect width="${w}" height="${h}" rx="18" ${a}/>`;
+      const src = pic.url ||= { full: pic.full.toDataURL(), cut: pic.cut?.toDataURL() }; clip = `<clipPath id="${id}in">${S('')}</clipPath>`;
+      body = g => S(`fill="${side}" stroke="${side}" stroke-width="24" transform="translate(8 10)"`) + `<g ${g ? `filter="${U('dome')}"` : ''}>${S(`fill="${pic.cut ? pic.cut.back : '#fff'}"`)}${r && pic.cut ? im(src.cut, 430, 430, 'x="85" y="85"') : im(src.full, w, h, `preserveAspectRatio="xMidYMid slice" clip-path="${U('in')}"`)}${S(`fill="none" stroke="${edge}" stroke-width="26"`)}</g>`;
+      sil = () => S(`fill="${gl}" stroke="${gl}" stroke-width="40"`);
+    }
+  } else {
+    const L = lines(d), [f, wt] = FONTS[d.font], W = Math.max(...L.map(l => l.w)), H = L[L.length - 1].b, m = W / 2, cut = d.shape === 'Cut to shape', thin = d.font !== 'Block' && d.font !== 'Heavy';
+    const T = a => `<g ${a} stroke-linejoin="round" stroke-linecap="round" font-family="${f}, sans-serif" font-weight="${wt}" text-anchor="middle">${L.map(l => `<text x="${m}" y="${l.y}" font-size="${l.fs}">${esc(l.t)}</text>`).join('')}</g>`;
+    if (cut) {
+      const o = 33; box = [-o, -o, W + 2 * o, H + 2 * o];
+      body = g => T(`fill="${side}" stroke="${side}" stroke-width="66" transform="translate(8 10)"`) + `<g ${g ? `filter="${U('dome')}"` : ''}>${T(`fill="${edge}" stroke="${edge}" stroke-width="66"`)}${black ? '' : T('fill="#000" stroke="#000" stroke-width="34"')}</g>` + T(`fill="${dk}" stroke="${dk}" stroke-width="${thin ? 10 : 8}" transform="translate(5 6)"`) + `<g ${g ? `filter="${U('puff')}"` : ''}>${T(`fill="${face}" stroke="${face}" stroke-width="${thin ? 5 : 0}"`)}</g>`;
+      sil = () => T(`fill="${gl}" stroke="${gl}" stroke-width="80"`);
+    } else {
+      const r = Math.max(...L.map(l => Math.max(Math.hypot(l.w / 2, l.y - l.fs * .72 - H / 2), Math.hypot(l.w / 2, l.b - H / 2)))) + 48, R = d.shape === 'Round';
+      const S = a => R ? `<circle cx="${m}" cy="${H / 2}" r="${r}" ${a}/>` : `<rect x="-76" y="-66" width="${W + 152}" height="${H + 132}" rx="18" ${a}/>`;
+      const q = R ? [m - r, H / 2 - r, 2 * r, 2 * r] : [-76, -66, W + 152, H + 132]; box = [q[0] - 10, q[1] - 10, q[2] + 20, q[3] + 20]; clip = `<clipPath id="${id}in">${S('')}</clipPath>`;
+      const sw = Array.from({ length: 9 }, (_, i) => { const y = q[1] + q[3] * (i - .2) / 8, w = q[2] / 4, a = 30 + i * 17 % 50; return `<path d="M${q[0]} ${y}c${w} ${-a} ${w * 1.2} ${a} ${w * 2} ${a * .3}s${w} ${-a} ${w * 2} ${a * .4}" fill="none" stroke="${i % 2 ? '#fff' : dk}" stroke-width="${10 + i * 13 % 34}" opacity="${i % 2 ? .28 : .42}"/>` }).join('');
+      body = g => S(`fill="${side}" stroke="${side}" stroke-width="18" transform="translate(8 10)"`) + `<g ${g ? `filter="${U('dome')}"` : ''}><g clip-path="${U('in')}">${S(`fill="${face}"`)}${wet ? '' : sw}</g>${S(`fill="none" stroke="${edge}" stroke-width="20"`)}</g>` + T('fill="#000" stroke="#000" stroke-width="34"') + `<g ${g ? `filter="${U('puff')}"` : ''}>${T('fill="#fff"')}</g>`;
+      sil = () => S(`fill="${gl}" stroke="${gl}" stroke-width="40"`);
+    }
+  }
+  const [x, y, w, h] = box, area = p => `filterUnits="userSpaceOnUse" x="${x - p}" y="${y - p}" width="${w + 2 * p}" height="${h + 2 * p}" color-interpolation-filters="sRGB"`;
+  const spec = (n, b, k, e) => `<filter id="${id}${n}" ${area(30)}><feGaussianBlur in="SourceAlpha" stdDeviation="${b}" result="b"/><feSpecularLighting in="b" surfaceScale="${k}" specularConstant="1" specularExponent="${e}" lighting-color="#fff" result="s"><fePointLight x="${x + w * .28}" y="${y - 50}" z="320"/></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="g"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="g"/></feMerge></filter>`;
+  return { box, body, sil, color: gl, defs: `<linearGradient id="${id}chr" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".3" stop-color="#c4d0da"/><stop offset=".49" stop-color="#7f8d99"/><stop offset=".52" stop-color="#333d46"/><stop offset=".68" stop-color="#8f9ca8"/><stop offset="1" stop-color="#f6f9fb"/></linearGradient>` + spec('dome', 10, 7, 34) + spec('puff', 7, 8, 22) + `<filter id="${id}glow" ${area(330)}><feGaussianBlur stdDeviation="26" result="a"/><feGaussianBlur in="SourceGraphic" stdDeviation="85" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="a"/></feMerge></filter><filter id="${id}sh" ${area(90)}><feGaussianBlur stdDeviation="12"/></filter>` + clip };
+}
+// A finished piece on its own, for cards and the order summary
+function card(d, id, glow = true) {
+  const p = build(d, id), [x, y, w, h] = p.box, m = Math.max(w, h) * .16;
+  return `<svg viewBox="${x - m} ${y - m} ${w + 2 * m} ${h + 2 * m}" aria-hidden="true"><defs>${p.defs}</defs>${glow ? `<g filter="url(#${id}glow)" opacity=".85">${p.sil()}</g>` : ''}${p.body(true)}</svg>`;
+}
+
+/* ---------- The room. One inch is ten units; the floor is y = 0 ---------- */
+// Painted brick, drawn once: 8 x 2 1/4 inch bricks with mortar, 2 pixels per unit
+const BRICK = (() => {
+  const bw = 85, bh = 27, nx = 10, ny = 24, k = 2, c = canvas(bw * nx * k, bh * ny * k), g = c.getContext('2d'); let sd = 7; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+  g.fillStyle = '#6f6d6a'; g.fillRect(0, 0, c.width, c.height); g.scale(k, k);
+  for (let y = 0; y < ny; y++) for (let x = -1; x <= nx; x++) {
+    const wrap = (x + nx) % nx; sd = 1 + (y * 131 + wrap * 7919) * 37; R(); R();
+    const X = x * bw + (y % 2 ? bw / 2 : 0) + 2.5, Y = y * bh + 2.5, w = bw - 5, h = bh - 5, v = 128 + R() * 34 | 0;
+    g.fillStyle = `rgb(${v},${v - 2},${v - 5})`; g.beginPath(); g.roundRect(X, Y, w, h, 2); g.fill();
+    for (let i = 0; i < 46; i++) { g.fillStyle = R() > .5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.1)'; g.fillRect(X + R() * (w - 5), Y + R() * (h - 2), 1 + R() * 5, .6 + R() * 1.4) }
+    g.fillStyle = 'rgba(255,255,255,.26)'; g.fillRect(X, Y, w, 1.3); g.fillStyle = 'rgba(0,0,0,.42)'; g.fillRect(X, Y + h - 1.5, w, 1.8);
+  }
+  return `<pattern id="brick" width="${bw * nx}" height="${bh * ny}" patternUnits="userSpaceOnUse"><image href="${c.toDataURL('image/jpeg', .86)}" width="${bw * nx}" height="${bh * ny}" preserveAspectRatio="none"/></pattern>`;
+})();
+const cactus = (x, s = 1) => `<g transform="translate(${x} 0) scale(${s})"><path d="M0-130V-520M0-250H-75V-380M0-310H75V-430" fill="none" stroke="#3f7d4e" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/><path d="M-12-150V-520M12-150V-520" stroke="#2f6340" stroke-width="5"/><path d="M-80-150H80L60 0H-60Z" fill="#c4633a"/><path d="M-90-165H90V-130H-90Z" fill="#a94f2b"/></g>`;
+const FURN = {
+  Garage: `<g fill="#17181a"><circle cx="-250" cy="-24" r="24"/><circle cx="250" cy="-24" r="24"/></g><rect x="-300" y="-400" width="600" height="362" rx="6" fill="#7d1713"/>${[[-385, 44], [-333, 44], [-281, 60], [-213, 60], [-145, 96]].map(([y, h]) => `<rect x="-286" y="${y}" width="572" height="${h}" rx="3" fill="#951d18"/><rect x="-250" y="${y + 9}" width="500" height="8" rx="4" fill="#c9ced2"/>`).join('')}<rect x="-310" y="-414" width="620" height="18" rx="3" fill="#2a2c2f"/><path d="M-210-414v-70h120v70zM-180-484v-22h60v22" fill="#3a3e42"/><path d="M90-414v-54h34v-22h22v22h34v54z" fill="#b9bfc4"/>${[0, 1, 2].map(i => `<rect x="400" y="${-92 * (i + 1)}" width="270" height="90" rx="30" fill="#1b1c1e"/><path d="M${Array.from({ length: 12 }, (_, n) => `${420 + n * 21} ${-92 * (i + 1) + 12}l8 66`).join('M')}" stroke="#303235" stroke-width="5"/>`).join('')}`,
+  'Living room': `<path d="M-400-60h40V0h-40zM360-60h40V0h-40z" fill="#111"/><rect x="-400" y="-340" width="800" height="230" rx="50" fill="#2c2d2f"/><path d="M0-330V-170" stroke="#1b1c1d" stroke-width="8"/><rect x="-370" y="-190" width="740" height="140" rx="30" fill="#37393b"/><path d="M0-190V-50" stroke="#222325" stroke-width="8"/><rect x="-440" y="-250" width="110" height="215" rx="46" fill="#303234"/><rect x="330" y="-250" width="110" height="215" rx="46" fill="#303234"/><rect x="-310" y="-290" width="130" height="120" rx="22" fill="#8b1a16" transform="rotate(-9 -245 -230)"/>${cactus(570)}`,
+  Shop: `<rect x="-450" y="-400" width="900" height="400" fill="#4b5560"/><path d="${Array.from({ length: 17 }, (_, i) => `M${-400 + i * 50}-370V-30`).join('')}" stroke="#3b444d" stroke-width="7"/><rect x="-475" y="-425" width="950" height="38" rx="8" fill="#d8b48a"/><path d="M215-500h130v60H215zM265-440h30v16h-30z" fill="#22262b"/><rect x="-400" y="-500" width="58" height="75" rx="8" fill="#b9d8d4"/><path d="M-371-500c-50-60-45-90-20-130 5 50 15 70 20 90 10-40 30-60 45-70 0 50-20 80-45 110z" fill="#4f9560"/>${cactus(640, .9)}`,
+  Desk: `<path d="M-300-290h22V0h-22zM278-290h22V0h-22z" fill="#2b2b2f"/><rect x="-330" y="-310" width="660" height="26" rx="6" fill="#d8b48a"/><path d="M-20-345h40v36h-40zM-60-318h120v9H-60z" fill="#1d1d20"/><rect x="-170" y="-500" width="340" height="165" rx="10" fill="#1d1d20"/><rect x="-158" y="-488" width="316" height="141" rx="4" fill="#47618c"/><path d="M-158-347l90-75 60 40 70-60 96 95z" fill="#f08a5d"/><path d="M215-310v-70h45v70z" fill="#efe9df"/><path d="M-70-230h140v110H-70zM-90-130H90v32H-90zM-9-98H9v66H-9zM-75-34H75v14H-75z" fill="#55505c"/>${cactus(470, .7)}`
+};
+function paint() {
+  const p = build(D, 'm'), [x, y, w, h] = p.box, k = D.size * 10 / Math.max(w, h), px = off.x, py = -680 + off.y;
+  geo = { k, x, y, w, h, px, py, W: w * k, H: h * k };
+  const mine = D.room === 'My wall' && wall, R = Math.max(geo.W, geo.H) * 1.35;
+  $('scene').innerHTML = `<defs>${p.defs}${BRICK}<radialGradient id="hg"><stop stop-color="#fff"/><stop offset=".45" stop-color="#777"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="halo" maskUnits="userSpaceOnUse" x="${px - R}" y="${py - R}" width="${2 * R}" height="${2 * R}"><circle cx="${px}" cy="${py}" r="${R}" fill="url(#hg)"/></mask><clipPath id="lvl"><path id="lvlp"/></clipPath><radialGradient id="amb"><stop stop-color="${p.color}" stop-opacity=".5"/><stop offset=".55" stop-color="${p.color}" stop-opacity=".14"/><stop offset="1" stop-color="${p.color}" stop-opacity="0"/></radialGradient></defs>`
+    + `<rect class="wall" x="-9010" y="-9720" width="18020" height="9720" fill="url(#brick)"/>`
+    + (mine ? `<image class="dim" href="${wall.url}" x="-650" y="${-650 - 650 * wall.r}" width="1300" height="${1300 * wall.r}"/>` : `<rect class="lit" x="-9010" y="-9720" width="18020" height="9720" fill="url(#brick)" mask="url(#halo)"/><g class="dim"><rect x="-60000" y="0" width="120000" height="60000" fill="#8d8a85"/><path d="M-60000 0H60000" stroke="#3d3b38" stroke-width="10"/></g>`)
+    + `<circle class="lit tint" cx="${px}" cy="${py}" r="${R}" fill="url(#amb)"/>`
+    + (mine ? '' : `<g class="dim furn">${FURN[D.room] || FURN.Garage}</g>`)
+    + `<g id="piece" transform="translate(${px} ${py}) scale(${k}) translate(${-x - w / 2} ${-y - h / 2})"><g class="day" filter="url(#msh)" opacity=".4" transform="translate(18 26)" style="--b:0"><g class="ink">${p.sil()}</g></g><g class="lit" filter="url(#mglow)">${p.sil()}</g><g class="flat">${p.body(false)}</g><g clip-path="url(#lvl)">${p.body(true)}</g><path id="wave" fill="none" stroke="${POUR[D.color] ? `url(#${slug(D.color)})` : '#fff'}" stroke-width="26" stroke-linecap="round" opacity="0"/><path id="stream" fill="${POUR[D.color] ? `url(#${slug(D.color)})` : '#fff'}" opacity="0"/></g>`;
+  level(poured); document.documentElement.style.setProperty('--c', COLORS[D.color][0]);
+}
+function level(q, t = 0) { // how far down the resin has run
+  const { x, y, w, h } = geo, a = x - 8, b = x + w + 8, Y = y - 40 + (h + 90) * q, n = 8, s = (b - a) / n; let d = `M${a} ${Y}`;
+  for (let i = 1; i <= n; i++) { const j = Math.sin(i * 1.7 + t * 9) * 22 * (q < 1); d += `Q${a + s * (i - .5)} ${Y + j * 1.8} ${a + s * i} ${Y}` }
+  $('lvlp').setAttribute('d', q >= 1 ? `M${x - 99} ${y - 99}h${w + 198}v${h + 198}H${x - 99}z` : d + `V${y - 90}H${a}Z`);
+  const on = q > 0 && q < 1; $('wave').setAttribute('opacity', on ? 1 : 0); $('wave').setAttribute('d', d);
+  const mx = x + w / 2 + Math.sin(t * 5) * w * .32; $('stream').setAttribute('opacity', q > 0 && q < .92 ? 1 : 0); $('stream').setAttribute('d', `M${mx - 13} ${y - 1500}h26L${mx + 18} ${Y}h-36z`);
+}
+
+/* ---------- Camera: close on the piece, or back to see the room at true scale ---------- */
+let view = null, raf = 0;
+function target() {
+  const s = $('scene'), W = s.clientWidth || 800, H = s.clientHeight || 500, wide = innerWidth > 900, L = wide ? $('panel').getBoundingClientRect().right - s.getBoundingClientRect().left + 10 : 0, top = wide ? 74 : 12;
+  const r = tab === 'wall' ? (D.room === 'My wall' && wall ? [0, -650, 1300, 1300 * wall.r] : [20, -470, 1180, 1080]) : [geo.px, geo.py, geo.W * 1.34, geo.H * 1.34];
+  const fw = W - L, fh = H - top, k = Math.min(fw / r[2], fh / r[3]);
+  return [r[0] - (L + fw / 2) / k, r[1] - (top + fh / 2) / k, W / k, H / k];
+}
+function look(ms = 700) {
+  const to = target(), from = view || to, t0 = performance.now(); cancelAnimationFrame(raf); if (calm) ms = 0;
+  const f = now => { const q = ms ? Math.min(1, (now - t0) / ms) : 1, e = 1 - (1 - q) ** 3; view = from.map((v, i) => v + (to[i] - v) * e); $('scene').setAttribute('viewBox', view.join(' ')); if (q < 1) raf = requestAnimationFrame(f) };
+  f(t0);
+}
+
+/* ---------- Panel ---------- */
+const opts = (id, list, key, draw) => { $(id).innerHTML = list.map(v => `<label><input type="radio" name="${key}" id="${key}-${v.replace(/\W/g, '')}" value="${v}"${key === 'color' ? ` aria-label="${v}"` : ''}><span${draw ? draw(v) : `>${v}`}</span></label>`).join('') };
+opts('o-shape', SHAPES, 'shape'); opts('o-edge', EDGES, 'edge'); opts('o-finish', FINISH, 'finish'); opts('o-room', ROOMS, 'room');
+opts('o-font', Object.keys(FONTS), 'font', v => ` style="font-family:${FONTS[v][0]};font-weight:${FONTS[v][1]}">${v}`);
+opts('o-color', Object.keys(COLORS), 'color', v => ` class="dot" title="${v}" style="background:${COLORS[v][0]}${POUR[v] ? ` url(${POUR[v].u}) 30% 40%/260%` : ''}">`);
+function message() {
+  const w = D.mode === 'words', v = i => $(i).value.trim();
+  return ["Hi! I designed this on your site and I want it made.", '', w ? `Words: ${D.t.trim()}` : "Picture: I'll send it here", w && `Lettering: ${D.font}`, `Shape: ${D.shape}`, w && `Color: ${D.color} (${COLORS[D.color][3]}), ${D.finish === 'Solid' ? 'solid' : 'poured'}`, `Edge: ${D.edge}`, `Size: about ${D.size} in`, `Light behind it: ${D.led ? w ? 'yes' : D.color.toLowerCase() : 'no'}`, v('city') && `City: ${v('city')}`, v('more') && `Notes: ${v('more')}`, '', "What's the price and the deposit?"].filter(x => x === '' || x).join('\n');
+}
+const label = d => d.mode === 'pic' ? 'Your picture' : `“${d.t.trim() || 'Your Name'}”`;
+function sync() {
+  const w = D.mode === 'words';
+  for (const k of ['mode', 'shape', 'edge', 'finish', 'room', 'font', 'color']) all(`[name=${k}]`).forEach(e => e.checked = e.value === D[k]);
+  if ($('words').value !== D.t) $('words').value = D.t; $('size').value = D.size; $('led').checked = D.led; $('sz').textContent = `${D.size} in`;
+  $('w-words').hidden = !w; $('w-pic').hidden = w; $('g-font').hidden = !w; $('up').textContent = pic ? 'Change picture' : 'Choose a picture'; $('bgrow').hidden = !(pic?.cut && D.shape === 'Cut to shape'); $('l-color').textContent = `${w ? 'Color' : 'Light color'}: ${D.color}`; $('g-finish').hidden = !w || !POUR[D.color];
+  $('w-wall').hidden = D.room !== 'My wall'; $('upw').textContent = wall ? 'Change wall photo' : 'Add a photo of your wall';
+  all('[role=tab]').forEach(b => { const on = b.dataset.tab === tab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('p-' + b.dataset.tab).hidden = !on });
+  const go = $('go'); go.hidden = tab === 'order'; go.disabled = !ready(); go.textContent = poured >= 1 && touched ? 'Order this piece' : 'Pour the resin';
+  $('scene').classList.toggle('noled', !D.led); $('scene').classList.toggle('close', tab !== 'wall'); document.body.classList.toggle('night', night); $('light').setAttribute('aria-pressed', !night); $('lt').textContent = night ? 'Lights on' : 'Lights off';
+  $('scene').setAttribute('aria-label', `${label(D)} as a ${D.color.toLowerCase()} resin piece, ${D.size} inches, on a wall`);
+  $('msg').textContent = touched ? message() : 'Start on the Design tab. Type a name or add a picture, and your message writes itself.'; $('dm').hidden = !touched; $('b-name').textContent = label(D); $('t-go').textContent = touched && ready() ? 'Order this piece' : 'Start designing'; $('t-p').textContent = touched && ready() ? `${label(D)} is one message away from being real.` : 'Give it a name, a logo or a wild idea. It takes about a minute.'; $('b-info').textContent = `${D.shape}, ${D.size} in`;
+  $('note').textContent = '';
+}
+function edit(ch, flat = true) { Object.assign(D, ch); if (flat) { poured = 0; touched = true; cancelAnimationFrame(pr) } paint(); sync(); look(tab === 'wall' ? 0 : 250); if (tab === 'design') $('bar').classList.toggle('mine', touched) }
+// On phones the piece stays pinned on top, so bring each step up to just under it
+function rise() { if (innerWidth > 900) return; const gap = $('panel').getBoundingClientRect().top - $('scene').clientHeight - 10; if (gap < 0 || gap > 120) { const y = $('studio').offsetTop + $('say').offsetHeight + $('say').offsetTop + 4; scrollTo({ top: y, behavior: calm ? 'auto' : 'smooth' }) } }
+function goTab(t) { tab = t; sync(); look(); rise() }
+let pr = 0;
+function pour() {
+  if (!ready()) return; touched = true; tab = 'design'; sync(); look(300); $('go').disabled = true; $('go').textContent = 'Pouring…';
+  const t0 = performance.now(), ms = calm ? 1 : 2100;
+  const f = now => {
+    const q = Math.min(1, (now - t0) / ms); poured = q; level(q, (now - t0) / 1000);
+    if (q < 1) return pr = requestAnimationFrame(f);
+    save(); pr = setTimeout(() => { night = true; tab = 'wall'; sync(); look(1400); rise(); $('said').textContent = `${label(D)} is done. This is how ${D.size} inches looks on the wall.` }, calm ? 0 : 450);
+  }; pr = requestAnimationFrame(f);
+}
+const toStudio = () => $('studio').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
+function start(d) { D = { ...D, mode: 'words', ...d }; off = { x: 0, y: 0 }; tab = 'design'; $('said').textContent = ''; toStudio(); edit({}); if (D.mode === 'words') setTimeout(pour, calm ? 0 : 900) }
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'words') edit({ t: t.value });
+  else if (t.id === 'size') { D.size = +t.value; paint(); sync(); look(0) }
+  else if (t.id === 'led') { D.led = t.checked; sync() }
+  else if (t.id === 'bg') edit({});
+  else if (t.id === 'city' || t.id === 'more') sync();
+  else if (t.name === 'room') { off = { x: 0, y: 0 }; edit({ room: t.value }, false) }
+  else if (['mode', 'shape', 'edge', 'finish', 'font', 'color'].includes(t.name)) edit({ [t.name]: t.value });
+});
+async function usePic(f) {
+  if (!f) return; $('err').textContent = '';
+  try { const full = await open(f, 720); pic = { full, cut: cutout(full) }; $('bg').checked = true; tab = 'design'; edit({ mode: 'pic' }) } catch { $('err').textContent = "That file didn't open. Try a JPG or PNG." }
+}
+$('pic').addEventListener('change', e => { usePic(e.target.files[0]); e.target.value = '' });
+$('wallpic').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return; $('err').textContent = '';
+  try { const c = await open(f, 1400); wall = { url: c.toDataURL('image/jpeg', .88), r: c.height / c.width }; night = false; off = { x: 0, y: 0 }; edit({ room: 'My wall' }, false); look() } catch { $('err').textContent = "That photo didn't open. Try a JPG or PNG." }
+});
+addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); usePic(e.dataTransfer.files[0]) });
+all('[role=tab]').forEach((b, i, a) => { b.addEventListener('click', () => goTab(b.dataset.tab)); b.addEventListener('keydown', e => { const n = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (n) { const x = a[(i + n + a.length) % a.length]; x.focus(); goTab(x.dataset.tab) } }) });
+$('go').addEventListener('click', () => poured >= 1 && touched ? goTab('order') : pour());
+$('light').addEventListener('click', () => { night = !night; sync() });
+$('back').addEventListener('click', () => goTab('design'));
+
+// Shine follows the pointer; on the wall, drag moves the piece
+let drag = null, tick = 0; const pt = e => new DOMPoint(e.clientX, e.clientY).matrixTransform($('scene').getScreenCTM().inverse());
+$('scene').addEventListener('pointerdown', e => { if (tab !== 'wall' || !e.target.closest('#piece')) return; const p = pt(e); drag = { x: p.x - off.x, y: p.y - off.y }; $('scene').setPointerCapture(e.pointerId) });
+$('scene').addEventListener('pointermove', e => {
+  if (tick) return; tick = requestAnimationFrame(() => {
+    tick = 0; const p = pt(e), c = (v, m) => Math.max(-m, Math.min(m, v));
+    if (drag) { off = { x: c(p.x - drag.x, 560), y: c(p.y - drag.y, 420) }; return paint() }
+    const g = geo, lx = (p.x - g.px) / g.k + g.x + g.w / 2, ly = (p.y - g.py) / g.k + g.y + g.h / 2; all('fePointLight', $('scene')).forEach(l => { l.setAttribute('x', lx); l.setAttribute('y', ly) });
+  })
+});
+for (const n of ['pointerup', 'pointercancel']) $('scene').addEventListener(n, () => drag = null);
+
+/* ---------- Order: one tap copies the message and opens the DM ---------- */
+$('dm').addEventListener('click', () => {
+  const done = ok => $('note').textContent = ok ? `Copied. Paste it in the chat${D.mode === 'pic' ? ' and attach your picture' : ''}.` : 'Copy the message above, then paste it in the chat.';
+  try { navigator.clipboard.writeText(message()).then(() => done(1), () => { getSelection().selectAllChildren($('msg')); done(0) }) } catch { done(0) }
+});
+const framed = (() => { try { return self !== top } catch { return true } })();
+async function png() {
+  const fam = D.mode === 'words' ? FONTS[D.font] : null; let css = '';
+  if (fam) { const file = { Heavy: 'heavy', OldEnglish: 'oldenglish', TagHand: 'tag', BlockHand: 'block', ScriptHand: 'script' }[fam[0]], b = await (await fetch(`fonts/${file}.woff2`)).blob(), u = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b) }); css = `<style>@font-face{font-family:${fam[0]};font-weight:${fam[1]};src:url(${u})}</style>` }
+  const box = document.createElement('div'); box.innerHTML = card(D, 'x', D.led); const s = box.firstChild, [X, Y, W, H] = s.getAttribute('viewBox').split(' ').map(Number), Z = Math.max(W, H) * 1.12, c = canvas(1080, 1080), g = c.getContext('2d');
+  s.setAttribute('viewBox', `${X + W / 2 - Z / 2} ${Y + H / 2 - Z / 2} ${Z} ${Z}`); s.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); s.setAttribute('width', 1080); s.setAttribute('height', 1080); s.insertAdjacentHTML('afterbegin', css + (POUR[D.color] ? `<defs>${POUR[D.color].p}</defs>` : ''));
+  const i = new Image(); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(s)); await i.decode(); await new Promise(r => setTimeout(r, 120));
+  g.fillStyle = D.led ? '#131313' : '#cfccc6'; g.fillRect(0, 0, 1080, 1080); g.drawImage(i, 0, 0);
+  return new File([await new Promise(r => c.toBlob(r, 'image/png'))], 'my-resin-piece.png', { type: 'image/png' });
+}
+if (!framed) { // saving and sharing only work on the real site, not inside a preview frame
+  $('pics').hidden = false;
+  $('pics').addEventListener('click', async () => {
+    try {
+      const f = await png();
+      if (navigator.canShare?.({ files: [f] }) && matchMedia('(pointer:coarse)').matches) await navigator.share({ files: [f], text: message() });
+      else { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(f), download: f.name }); a.click(); $('note').textContent = 'Picture saved. Attach it in the chat.' }
+    } catch (e) { if (e.name !== 'AbortError') $('note').textContent = "The picture didn't save. A screenshot works too." }
+  });
+}
+
+/* ---------- Saved pieces, kept in this browser ---------- */
+const KEY = 'azepoxy-pieces'; let mine = []; try { mine = JSON.parse(localStorage.getItem(KEY)) || [] } catch { }
+mine = mine.map(d => d && ({ ...d, font: OLD[d.font] || d.font, color: OLD[d.color] || d.color })).filter(d => d && typeof d.t === 'string' && COLORS[d.color] && FONTS[d.font]);
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(mine)) } catch { } };
+function save() { if (D.mode !== 'words') return; const s = d => [d.t, d.font, d.shape, d.color, d.edge, d.finish].join(); mine = [{ ...D, room: D.room === 'My wall' ? 'Living room' : D.room }, ...mine.filter(d => s(d) !== s(D))].slice(0, 8); keep(); shelf() }
+function shelf() { $('mine').hidden = !mine.length; $('shelf').innerHTML = mine.map((d, i) => `<li><button type="button" data-i="${i}" style="--c:${COLORS[d.color][0]}">${card(d, 'h' + i)}<b>${esc(d.t)}</b><span>${d.size} in, ${d.shape.toLowerCase()}</span></button></li>`).join('') }
+$('shelf').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; D = { ...D, ...mine[b.dataset.i], mode: 'words' }; poured = 1; touched = true; night = true; tab = 'wall'; off = { x: 0, y: 0 }; paint(); sync(); look(0); toStudio() });
+$('clear').addEventListener('click', () => { mine = []; keep(); shelf() });
+
+/* ---------- Gallery and ideas ---------- */
+// Each piece hangs in 3D: a stack of slices makes the thickness, and a sheen slides over the face as it turns
+$('hang').innerHTML = WORK.map((w, i) => { const u = `url(img/${w.f})`, m = w.photo ? '' : `-webkit-mask-image:${u};mask-image:${u};`; return `<li class="${w.photo ? 'photo' : ''}" style="--r:${w.r};--e:${w.edge}"><button type="button" class="obj" data-i="${i}" aria-label="Make one like ${esc(w.t)}"><span class="spin"><i class="cast"><i style="${m}"></i></i>${Array.from({ length: 9 }, (_, n) => `<i class="side" style="${m}transform:translateZ(${-22 + n * 2.6}px)"></i>`).join('')}<img src="img/${w.f}" alt="${esc(w.a)}" loading="lazy"><i class="sheen" style="${m}"></i></span></button><div><h3>${esc(w.t)}</h3><p>${esc(w.d)}</p><button type="button" class="btn" data-i="${i}">Make one like this</button></div></li>` }).join('');
+$('hang').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) start(WORK[b.dataset.i].make) });
+{
+  const near = new Set(), io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? near.add(e.target) : near.delete(e.target)); if (near.size && !run) turn(0) }, { rootMargin: '80px' }); let run = 0, mx = -1, my = -1;
+  const put = (li, x, y) => { const s = li.querySelector('.spin'); li.X = (li.X || 0) + (x - (li.X || 0)) * .09; li.Y = (li.Y || 0) + (y - (li.Y || 0)) * .09; s.style.transform = `rotateX(${li.X}deg) rotateY(${li.Y}deg)`; s.style.setProperty('--g', `${50 - li.Y * 2.6 + li.X * 1.6}%`) };
+  const turn = now => { near.forEach(li => { const b = li.firstChild.getBoundingClientRect(), i = [...li.parentNode.children].indexOf(li), on = mx > b.left - 60 && mx < b.right + 60 && my > b.top - 60 && my < b.bottom + 60, off = (b.top + b.height / 2 - innerHeight / 2) / innerHeight; on ? put(li, -((my - b.top) / b.height - .5) * 26, ((mx - b.left) / b.width - .5) * 42) : put(li, off * 22 + Math.sin(now / 1900 + i) * 3, (i % 2 ? -1 : 1) * 21 * Math.cos(now / 2600 + i * 1.3) + off * (i % 2 ? 16 : -16)) }); run = near.size ? requestAnimationFrame(turn) : 0 };
+  if (!calm) { all('#hang>li').forEach(li => io.observe(li)); addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX; my = e.clientY } }, { passive: true }); addEventListener('scroll', () => mx = -1, { passive: true }) }
+}
+function ideas() { $('ideas-l').innerHTML = IDEAS.map((d, i) => `<li><button type="button" data-i="${i}" style="--c:${COLORS[d.color][0]}">${card(d, 'i' + i)}<b>${d.n}</b></button></li>`).join('') }
+$('ideas-l').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { const { n, ...d } = IDEAS[b.dataset.i]; start(d) } });
+all('[data-go]').forEach(b => b.addEventListener('click', () => { if (b.dataset.go === 'order' && touched) { if (poured < 1) { toStudio(); setTimeout(pour, 600) } else { tab = 'order'; sync(); toStudio() } } else { toStudio(); goTab('design') } }));
+{ let past = false, end = false; const bar = () => $('bar').classList.toggle('up', past && !end);
+  new IntersectionObserver(([e]) => { past = !e.isIntersecting && e.boundingClientRect.top < 0; bar() }, { threshold: .12 }).observe($('studio')); new IntersectionObserver(([e]) => { end = e.isIntersecting; bar() }).observe($('turn')) }
+const sizer = new ResizeObserver(() => geo && look(0)); sizer.observe($('scene')); sizer.observe($('panel'));
+
+/* ---------- The opening: living resin that says what you type ---------- */
+const clock = () => { const d = new Date(), o = { timeZone: 'America/Phoenix' }; $('now').textContent = d.toLocaleTimeString('en-US', { ...o, hour: 'numeric', minute: '2-digit' }); return +d.toLocaleString('en-US', { ...o, hour: 'numeric', hourCycle: 'h23' }) };
+const hr = clock(), sky = hr < 5 || hr >= 19 ? 'Night' : hr < 9 ? 'Dawn' : hr < 16 ? 'Midday' : 'Sunset'; setInterval(clock, 20000);
+// The day keeps moving as you scroll: each stretch of resin is the next part of an Arizona day
+const DAY = ['Dawn', 'Midday', 'Sunset', 'Night']; let now0 = sky, saying = 'AZ Epoxy Art';
+const later = n => () => DAY[(DAY.indexOf(now0) + n) % 4];
+const headBox = () => { const b = $('top').getBoundingClientRect(), w = b.width, h = b.height, wide = w > 900, t = wide ? 76 : 70, bt = $('hello').offsetHeight + (wide ? 44 : 30); return [wide ? w * .04 : 6, b.top + t, wide ? w * .92 : w - 12, Math.max(180, h - t - bt)] };
+const brand = a => saying === 'AZ Epoxy Art' ? a > 1.5 ? ['AZ', 'EPOXY ART'] : ['AZ', 'EPOXY', 'ART'] : null;
+const mineNow = () => touched && D.mode === 'words' && D.t.trim() ? D.t : 'Your turn';
+let live = null;
+try {
+  live = LIVE.sheet($('resin'), all('[data-live]'), [
+    { el: $('top'), box: headBox, text: () => saying, lines: a => brand(a), sky: () => now0, cycle: 1 },
+    { el: $('w-work'), text: () => 'The work', sky: later(1) }, { el: $('w-ideas'), text: () => 'Steal an idea', sky: later(1) },
+    { el: $('w-first'), text: () => 'Arizona did it first', sky: later(2) }, { el: $('w-turn'), text: mineNow, sky: later(3) }])
+} catch (e) { console.warn('Living resin unavailable', e) }
+if (!live) document.body.classList.add('nogl');
+opts('o-sky', Object.keys(LIVE.SKY), 'sky'); $('sky-' + sky).checked = true; $('o-sky').addEventListener('change', e => { now0 = e.target.value; live?.go() });
+const SAY = ['AZ Epoxy Art', 'Your name', 'AZ Epoxy Art', 'Your shop', 'AZ Epoxy Art', 'Your crew']; let si = 0;
+if (!calm) setInterval(() => { if (!$('say1').value.trim() && scrollY < innerHeight * .6 && !document.hidden) { saying = SAY[si = (si + 1) % SAY.length]; live?.go() } }, 4600);
+let st = 0; $('say1').addEventListener('input', () => { clearTimeout(st); st = setTimeout(() => { saying = $('say1').value.trim() || 'AZ Epoxy Art'; live?.go() }, 160) });
+$('hello').addEventListener('submit', e => { e.preventDefault(); const t = $('say1').value.trim(); $('say1').blur(); if (t) { D = { ...D, mode: 'words', t }; off = { x: 0, y: 0 }; tab = 'design'; $('said').textContent = ''; edit({}); toStudio(); setTimeout(pour, calm ? 0 : 1300) } else { toStudio(); goTab('design') } });
+/* ---------- Start ---------- */
+const hot = self.claude?.hot;
+hot?.snapshot?.(() => ({ D, tab, poured: poured >= 1 ? 1 : 0, touched, night, city: $('city').value, more: $('more').value }));
+function boot(s) {
+  if (s?.D) { ({ tab, poured, touched, night } = s); D = { ...D, ...s.D, mode: 'words' }; D.font = OLD[D.font] || D.font; D.color = OLD[D.color] || D.color; if (D.room === 'My wall') D.room = 'Living room'; $('city').value = s.city || ''; $('more').value = s.more || '' }
+  const draw = () => { paint(); sync(); look(0); ideas(); shelf() }; draw();
+  Promise.all(Object.values(FONTS).map(([f, w]) => document.fonts.load(`${w} 100px ${f}`))).then(() => { draw(); live?.refit() }, () => { });
+}
+hot?.ready ? hot.ready(boot) : boot(hot?.data);
+}
