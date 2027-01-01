@@ -14,7 +14,7 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, phone = matc
 if (phone) $('show').after($('studio'), $('mine')); // on phones his work comes first, then the studio
 
 // Arizona colors: [solid color, shadow side, light color, what it looks like]
-const COLORS = { Canyon: ['#cf5a2b', '#4c1508', '#ff7f45', 'copper, rust and bone'], Turquoise: ['#1ba69d', '#063c3e', '#35d6c8', 'turquoise with copper veins'], Monsoon: ['#3a67e0', '#0b1a4d', '#5b86ff', 'storm blue and white'], Ember: ['#e22d14', '#4d0603', '#ff4a24', 'black, red and orange'], Obsidian: ['#a9b2ba', '#17191b', '#dbe6f2', 'black and silver'], Agave: ['#2c9a55', '#06321a', '#48cf7b', 'desert green'], 'Night bloom': ['#8450e0', '#250d57', '#9f72ff', 'deep purple'], 'Prickly pear': ['#d32a6d', '#530726', '#ff4f93', 'cactus fruit red'] };
+const COLORS = { Ember: ['#e0161f', '#3a0306', '#ff2a33', 'red, black and silver with gold veins'], Canyon: ['#cf5a2b', '#4c1508', '#ff7f45', 'copper, rust and bone'], Turquoise: ['#1ba69d', '#063c3e', '#35d6c8', 'turquoise with copper veins'], Monsoon: ['#3a67e0', '#0b1a4d', '#5b86ff', 'storm blue and white'], Obsidian: ['#a9b2ba', '#17191b', '#dbe6f2', 'black and silver'], Agave: ['#2c9a55', '#06321a', '#48cf7b', 'desert green'], 'Night bloom': ['#8450e0', '#250d57', '#9f72ff', 'deep purple'], 'Prickly pear': ['#d32a6d', '#530726', '#ff4f93', 'cactus fruit red'] };
 // Lettering: [font family, weight, file in fonts/, real font name, thick enough to skip fattening]
 const FONTS = {
   Heavy: ['Heavy', 400, 'heavy', 'Dela Gothic One', 1], Tag: ['TagHand', 400, 'tag', 'Sedgwick Ave Display'], Drip: ['L-drip', 400, 'l-drip', 'Rubik Wet Paint', 1], Block: ['BlockHand', 400, 'block', 'Anton', 1],
@@ -57,7 +57,7 @@ const LINEUP = [
   { f: 'cut-camo.webp', r: 1.058, edge: '#d9d6cf', t: 'Camo hug', d: 'A gray figure, green camo and a pink burst, cut to shape.', a: 'Camo hug resin piece', make: { mode: 'pic', shape: 'Cut to shape', color: 'Agave', edge: 'White', size: 24 } }];
 const PIECES = [...WORK, ...LINEUP].filter(w => !w.similar), slugOf = w => 'piece-' + w.f.slice(4, -5); // each piece has its own page at #piece-name
 
-let D = { mode: 'words', t: DEF, font: 'Heavy', shape: 'Cut to shape', color: 'Canyon', finish: 'Poured', edge: 'White', size: 36, led: true, room: 'Garage' };
+let D = { mode: 'words', t: DEF, font: 'Heavy', shape: 'Cut to shape', color: 'Ember', finish: 'Poured', edge: 'White', size: 36, led: true, room: 'Garage' };
 let pic = null, wall = null, tab = 'design', poured = 1, touched = false, night = true, off = { x: 0, y: 0 }, geo = null;
 const ready = () => D.mode === 'words' ? D.t.trim() && D.t !== DEF : pic;
 
@@ -439,7 +439,7 @@ all('[data-go]').forEach(b => b.addEventListener('click', () => { if (b.dataset.
 const sizer = new ResizeObserver(() => geo && look(0)); sizer.observe($('scene')); sizer.observe($('panel'));
 
 /* ---------- The living resin ---------- */
-// The resin runs through an Arizona day as you scroll. It starts in the hero's teal and copper
+// The resin runs through an Arizona day as you scroll. It starts in the hero's red and black
 const DAY = ['Dawn', 'Midday', 'Sunset', 'Night'], now0 = 'Night';
 const later = n => () => DAY[(DAY.indexOf(now0) + n) % 4];
 const mineNow = () => touched && D.mode === 'words' && ready() ? D.t : 'Your turn';
@@ -461,7 +461,7 @@ function boot(s) {
   if (sent) { D = { ...D, ...sent }; touched = true; tab = 'wall' }
   sync(); const draw = () => { paint(); sync(); look(0); shelf() };
   // The opening comes first. The studio and the other colors are made in the gaps
-  need(FONTS.Heavy).then(() => live?.refit());
+  document.fonts.load('100px TagHand').then(() => live?.refit()); need(FONTS.Heavy);
   const ready2 = Promise.all([need(FONTS.Heavy), need(FONTS[D.font])]); idle(() => ready2.then(() => { draw(); if (sent) toStudio(); const left = Object.keys(COLORS), next = () => { const n = left.shift(); if (n) { pourOf(n); idle(next) } }; idle(next) }));
 }
 hot?.ready ? hot.ready(boot) : boot(hot?.data);

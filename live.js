@@ -5,16 +5,16 @@ const LIVE = (() => {
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, hex = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255);
 // Five pigments each: deepest, body, bright, light, vein
 const SKY = {
-  Dawn: ['#1f0f0e', '#8a3a26', '#c9744a', '#ead3c2', '#4d9f9c'],
-  Midday: ['#35130c', '#a83c1b', '#d6713c', '#f1e2d0', '#149a93'],
-  Sunset: ['#19070c', '#84170f', '#d63d14', '#ef8c56', '#54266f'],
-  Night: ['#04090d', '#0b3a40', '#137a7a', '#b8612c', '#d8efe8']
+  Dawn: ['#040404', '#121214', '#2a2b2f', '#63666c', '#e6b400'],
+  Midday: ['#050505', '#141416', '#2c2d31', '#6c6f75', '#b5121a'],
+  Sunset: ['#040404', '#161618', '#303136', '#74777d', '#e6b400'],
+  Night: ['#060506', '#3b0609', '#a80f16', '#b9bcc1', '#e0a91b']
 };
 const POURS = {
   Canyon: ['#2b0f09', '#a5391a', '#d9713b', '#f2e0cd', '#16958e'],
   Turquoise: ['#03181b', '#0c6f70', '#21b3a8', '#c9efe6', '#b5622d'],
   Monsoon: ['#050a1c', '#16307e', '#3a67e0', '#dbe6ff', '#7b57d8'],
-  Ember: ['#0c0303', '#7d0d08', '#e22d14', '#ff8a4a', '#1a0a0a'],
+  Ember: ['#080607', '#5e080d', '#d8141c', '#d9dbde', '#e0a91b'],
   Obsidian: ['#050505', '#26282b', '#7d858d', '#eef1f3', '#a45a2c'],
   Agave: ['#04140c', '#0e5a31', '#2c9a55', '#d3ead2', '#c9a877'],
   'Night bloom': ['#0b0418', '#3c1a86', '#7d48dc', '#e6dafc', '#1fa79f'],
@@ -57,7 +57,7 @@ s=mix(s,b,.09);s.xy*=.965;vec2 d=(u-T.xy)*vec2(A,1);s.xy+=T.zw*exp(-dot(d,d)*190
 const SHOW = NOISE + `
 uniform sampler2D S,F,G;uniform vec2 R;uniform vec4 B;uniform vec4 Q[2];uniform float t,m,E,px,scr,has;uniform vec2 L;out vec4 o;
 #define H R.y
-float fld(vec2 f){if(has<.5)return -1e4;vec2 u=(f-B.xy)/B.zw;return mix(texture(F,u).r,texture(G,u).r,m)*B.z;}
+float fld(vec2 f){if(has<.5)return -1e4;vec2 u=(f-B.xy)/B.zw;vec2 away=max(abs(u-.5)-.5,0.)*B.zw;return mix(texture(F,u).r,texture(G,u).r,m)*B.z-length(away)*3.;}
 // Q: where living resin shows on screen right now (top, bottom, drip length, how far to dim away from the words)
 float drips(vec2 f,float b,float g){ // positive is inside the resin
   float d=b-f.y,w=74.*px;float c=floor(f.x/w);if(d>90.*px)return d;
@@ -71,18 +71,23 @@ void main(){
   vec4 s=texture(S,gl_FragCoord.xy/R);vec2 st=s.zw;vec2 uv=vec2(gl_FragCoord.x,gl_FragCoord.y-scr*.42)/H;
   vec2 wob=vec2(sin(f.y/H*9.+t*.9),cos(f.x/H*8.-t*.7))*1.6*px+vec2(st.x,-st.y)*H*.115;
   vec2 w=f+wob;float d=fld(w),e=5.*px;vec2 g=vec2(fld(w+vec2(e,0))-fld(w-vec2(e,0)),fld(w+vec2(0,e))-fld(w-vec2(0,e)))/(2.*e);g.y=-g.y;
-  float rim=E*.42,ring=smoothstep(-E-1.*px,-E+1.*px,d),face=smoothstep(-1.*px,1.*px,d);
-  float sf=(1.-smoothstep(0.,E*1.15,d))*face,sr=(1.-smoothstep(-E,-E+rim,d))*ring*(1.-face)+smoothstep(-rim*.7,0.,d)*(1.-face)*-.35;
-  vec2 tilt=-g*(sf*1.25+sr*1.1);
+  float ink=E*.62,face=smoothstep(-1.*px,1.*px,d),ring=smoothstep(-E-1.*px,-E+1.*px,d),line=smoothstep(-ink-1.*px,-ink+1.*px,d);
+  float sf=(1.-smoothstep(0.,E*1.15,d))*face;vec2 tilt=-g*sf*.9;
   vec2 p=uv*vec2(1.55)+st*1.5+tilt*.16*face;vec4 c=pour(p,t);
   vec2 dh=vec2(dFdx(c.a),dFdy(c.a))*H*.008;dh*=.5/max(.5,length(dh));vec2 sw=vec2(n2(uv*1.7+t*.11)-.5,n2(uv*1.7+9.-t*.09)-.5)*.75+clamp(s.xy*.12,-.25,.25);
   float de=1.-smoothstep(0.,15.*px,D);vec2 dn=vec2(0,0);if(f.y>q.x-40.*px&&de>0.){dn=-vec2(drips(f+vec2(e,0),q.x,q.y)-drips(f-vec2(e,0),q.x,q.y),-(drips(f+vec2(0,e),q.x,q.y)-drips(f-vec2(0,e),q.x,q.y)))/(2.*e)*de;}
   vec3 nl=normalize(vec3(-dh*.9+sw+dn*1.2,1.));vec3 col=c.rgb*(.82+.25*nl.y+.1*nl.x)+env(reflect(vec3(0,0,-1),normalize(vec3(sw+dn*1.2,1.))),L)*.3;
   float away=max(B.y-40.*px-f.y,f.y-B.y-B.w-30.*px),dm=dimk*smoothstep(-20.*px,150.*px,away)*smoothstep(10.*px,190.*px,D)*smoothstep(20.*px,320.*px,f.y-tp);col=mix(col,col*col*.35+col*.07,dm);
-  float shd=smoothstep(-E-34.*px,-E+6.*px,fld(w-vec2(-7.,14.)*px));col*=1.-.62*shd*(1.-ring);
-  vec3 nr=normalize(vec3(-g*sr*1.5,1.));vec3 bone=vec3(.925,.9,.86)*(.72+.34*dot(nr,normalize(vec3(-.3,.7,.65)))+.02);
-  vec3 nf=normalize(vec3(tilt,1.)),K=normalize(vec3(-.5+L.x*.6,.62+L.y*.5,.55));float bev=pow(max(dot(nf,K),0.),9.)*sf;vec3 glass=mix(vec3(.012,.011,.012),c.rgb,.13+.1*sf)+env(reflect(vec3(0,0,-1),normalize(vec3(sw*.8,1.))),L)*.42*(1.-sf)+vec3(.95,.97,1.)*bev*.62+c.rgb*pow(max(dot(nf,-K*vec3(1,1,-1)),0.),5.)*sf*.5;
-  col=mix(col,bone,ring);col=mix(col,glass,face);
+  // three cans on black resin: a gray cloud, a fat black, then red. Yellow for the shine and the flecks
+  float ap=smoothstep(.0,.12,m)*has,sp=px*clamp(B.z/(1150.*px),.55,1.1),out_=max(0.,-d),nz=(n2(f/(4.*sp))-.5)*2.6*sp,core=smoothstep(-1.8*sp,1.8*sp,d+nz);
+  vec2 c1=floor(f/(1.25*px));float cs=3.2*sp+.6*px;vec2 c2=floor(f/cs);float h=h2(c1),h3=h2(c2+7.),spot=smoothstep(.5*cs,.3*cs,length(f-(c2+.5)*cs));
+  float cloud=exp(-max(0.,out_-26.*sp)/(34.*sp))*(.92+.42*(n2(f/(70.*sp)+3.)-.5));col=mix(col,vec3(.70,.71,.72)*(.92+.16*h),clamp(cloud*.95*ap,0.,1.)*(.75+.25*step(h,cloud)));
+  float db=max(d,fld(w-vec2(7.,10.)*sp)),bk=smoothstep(-12.5*sp,-10.*sp,db+nz*.8);bk=max(bk,step(1.-exp(-max(0.,-db-9.*sp)/(6.*sp))*.25,h2(c1+3.)));col=mix(col,vec3(.012,.011,.012),bk*ap);
+  float red=max(core,max(exp(-out_/(3.5*sp))*.5,step(1.-exp(-out_/(9.*sp))*.22,h)*.9));
+  vec3 pt=mix(vec3(.93,.055,.06),vec3(.80,.03,.045),smoothstep(.35,1.,(f.y-B.y)/B.w))*(.90+.16*n2(f/(34.*px))+.07*h);pt*=.80+.20*smoothstep(0.,9.*sp,d);col=mix(col,pt,clamp(red*ap,0.,1.));
+  // shine: a broken yellow stroke just inside the upper left of every letter
+  float up=dot(-g,normalize(vec2(-.55,.83))),sh2=smoothstep(3.6*sp,5.2*sp,d+nz*.4)*smoothstep(12.5*sp,10.5*sp,d+nz*.4)*smoothstep(.35,.65,up)*smoothstep(.34,.44,n2(f/(46.*sp)+11.));col=mix(col,vec3(1.,.80,.05),sh2*ap);
+  col=mix(col,mix(vec3(1.,.78,.04),vec3(.93,.055,.06),step(.5,h2(c2+21.))),step(1.-exp(-out_/(44.*sp))*.045,h3)*spot*ap*(1.-core));
   float vg=smoothstep(1.25,.3,length((f/R-.5)*vec2(1.1,1.)));col*=.72+.28*vg;
   o=vec4(col,1.);
 }`;
@@ -116,16 +121,36 @@ function edt(a, w, h) { // exact squared distance to the nearest zero
 }
 const kept = new Map(); // words already worked out, so the ones that repeat cost nothing
 function field(lines, asp) { const k = lines.join('|') + asp.toFixed(2); let f = kept.get(k); if (!f) { f = shapeOf(lines, asp); kept.set(k, f); if (kept.size > 8) kept.delete(kept.keys().next().value) } return f }
+// Painted like a throw-up: fat tag letters, each with its own tilt and size, cut into the one before, then drips and flicks of paint
+const WILD = "TagHand, Impact, sans-serif", FAT = 6, CUT = 0, WIDE = 1.2;
 function shapeOf(lines, asp) {
-  const w = FW, h = Math.round(FW / asp), pad = 34; tc.width = w; tc.height = h; tx.fillStyle = '#fff'; tx.textAlign = 'center';
-  const L = lines.map(t => { tx.font = '100px Heavy, Impact, sans-serif'; const m = tx.measureText(t); return { t, w: m.width, a: m.actualBoundingBoxAscent, d: m.actualBoundingBoxDescent } }), gap = 20;
-  let sz = L.map(l => Math.min((w - 2 * pad) / l.w, 5)); const tall = () => L.reduce((s, l, i) => s + (l.a + l.d) * sz[i], gap * (L.length - 1)); const room = h - 2 * pad; if (tall() > room) { const q = (room - gap * (L.length - 1)) / (tall() - gap * (L.length - 1)); sz = sz.map(s => s * q) }
-  let y = (h - tall()) / 2; L.forEach((l, i) => { tx.font = `${100 * sz[i]}px Heavy, Impact, sans-serif`; y += l.a * sz[i]; tx.fillText(l.t, w / 2, y); y += l.d * sz[i] + gap });
+  const w = FW, h = Math.round(FW / asp); tc.width = w; tc.height = h; tx.fillStyle = tx.strokeStyle = '#fff'; tx.textAlign = 'left'; tx.lineJoin = 'miter'; tx.miterLimit = 2.5;
+  let sd = lines.join('').length * 7 + lines[0].charCodeAt(0); const rnd = () => (sd = (sd * 16807 + 11) % 2147483647) / 2147483647; rnd(); rnd();
+  const L = lines.map(t => { // every line laid out at 100px
+    const C = [...t.toUpperCase()], G = []; let x = 0; C.forEach((c, i) => {
+      if (c === ' ') return x += 34; const k = (i === 0 || i === C.length - 1 ? 1.14 : .96) + rnd() * .12, r = (rnd() - .5) * .2; tx.font = `${100 * k}px ${WILD}`; const m = tx.measureText(c), W = (m.actualBoundingBoxRight + m.actualBoundingBoxLeft) * WIDE;
+      G.push({ c, k, r, x, l: m.actualBoundingBoxLeft * WIDE, W, a: m.actualBoundingBoxAscent, d: m.actualBoundingBoxDescent, y: (i % 2 ? 1 : -1) * (2 + rnd() * 5) }); x += W + FAT + 7 });
+    const top = Math.max(...G.map(g => g.a - g.y)) + FAT / 2, bot = Math.max(...G.map(g => g.d + g.y)) + FAT / 2; return { G, w: x, top, H: top + bot } });
+  const pad = w * .065, drip = h * .115; let sz = L.map(l => Math.min((w - 2 * pad) / l.w, 4.4)); const big = Math.max(...sz), lap = .9; sz = sz.map(v => Math.min(v, Math.min(...sz) * 1.55)); const tall = () => L.reduce((q, l, i) => q + l.H * sz[i] * (i ? lap : 1), 0), room = h - pad * 1.5 - drip; if (tall() > room) { const q = room / tall(); sz = sz.map(v => v * q) }
+  const pen = (x, y, rot, k, f) => { tx.save(); tx.translate(x, y); tx.rotate(rot); tx.scale(k, k); f(); tx.restore() };
+  tx.save(); tx.translate(w / 2, h / 2); tx.rotate(-.05); tx.translate(-w / 2, -h / 2);
+  let y = (h - drip - tall()) / 2; const feet = [];
+  L.forEach((l, i) => { const k = sz[i], x0 = (w - l.w * k) / 2 + (i % 2 ? 1 : -1) * w * .012; if (i) y -= l.H * k * (1 - lap); const base = y + l.top * k;
+    l.G.forEach(g => pen(x0 + (g.x + g.W / 2) * k, base + g.y * k, g.r, k, () => { tx.font = `${100 * g.k}px ${WILD}`; const x = (g.l - g.W / 2) / WIDE; tx.scale(WIDE, 1);
+      tx.globalCompositeOperation = 'destination-out'; tx.lineWidth = FAT + CUT * 2; tx.strokeText(g.c, x, 0); tx.globalCompositeOperation = 'source-over'; tx.lineWidth = FAT; tx.strokeText(g.c, x, 0); tx.fillText(g.c, x, 0) }));
+    if (i === L.length - 1) l.G.forEach(g => feet.push([x0 + (g.x + g.W * (.2 + .6 * rnd())) * k, k])); y += l.H * k });
+  tx.restore();
+  // drips run from wherever a letter really ends
+  const px = tx.getImageData(0, 0, w, h).data; tx.lineCap = 'round'; feet.forEach(([x, k], n) => { if (n % 3 === 1 && feet.length > 3) return; x = Math.round(x); let b = h - 1; while (b > 0 && px[(b * w + x) * 4 + 3] < 200) b--; if (b < h * .4) return;
+    const len = drip * (.3 + rnd() * .8), R = Math.max(2.2, k * (1.9 + rnd() * 1.1)); tx.beginPath(); tx.moveTo(x - R * 2.1, b - 2); tx.quadraticCurveTo(x - R * .8, b + 2, x - R * .7, b + len * .45); tx.lineTo(x - R, b + len); tx.arc(x, b + len, R, Math.PI, 0, true); tx.lineTo(x + R * .7, b + len * .45); tx.quadraticCurveTo(x + R * .8, b + 2, x + R * 2.1, b - 2); tx.fill() });
   const d = tx.getImageData(0, 0, w, h).data, n = w * h, A = new Float64Array(n), B = new Float64Array(n), o = new Float32Array(n);
   for (let i = 0; i < n; i++) { const v = d[i * 4 + 3] / 255; A[i] = v >= 1 ? 0 : v <= 0 ? 1e9 : Math.max(0, .5 - v) ** 2; B[i] = v <= 0 ? 0 : v >= 1 ? 1e9 : Math.max(0, v - .5) ** 2 }
   edt(A, w, h); edt(B, w, h); for (let i = 0; i < n; i++) o[i] = (Math.sqrt(B[i]) - Math.sqrt(A[i])) / w; return { o, w, h };
 }
 const split = (t, tallish) => { const W = t.trim().toUpperCase().split(/\s+/).filter(Boolean), L = [], max = tallish ? 6 : 7; for (const w of W) { const l = L[L.length - 1]; l !== undefined && ((l + ' ' + w).length <= max || L.length > 2) ? L[L.length - 1] += ' ' + w : L.push(w) } return L.length ? L : ['AZ'] };
+
+// Wide screens get one long line, like a burner down a wall
+const wall = (t, asp) => { const W = t.trim().toUpperCase().split(/\s+/); if (asp < 1.8) return split(t, asp < 1.5); if (t.trim().length < 12) return [W.join(' ')]; const L = split(t, false); return L.length > 2 ? [L[0], L.slice(1).join(' ')] : L };
 
 // A drop, for words to grow out of
 function drop(asp) { const w = 192, h = Math.round(w / asp), o = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const X = (x - w / 2) / w, Y = (y - h / 2) / w, a = .2, b = .05; o[y * w + x] = (1 - Math.hypot(X / a, Y / b)) * b * .8 - .012 } return { o, w, h } }
@@ -139,7 +164,7 @@ function sheet(c, regions, words, first) {
   const ftex = f => tex(f.w, f.h, g.R16F, g.RED, g.FLOAT, f.o);
   let S = [0, 1].map(() => { const t = tex(192, 128, g.RGBA16F, g.RGBA, g.HALF_FLOAT, null), b = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, b); if (stir) { g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT) } return { t, b } });
   let W = 0, H = 0, q = Math.min(devicePixelRatio || 1, 1.5), raf = 0, running = false, last = 0, t = 40, cur = words[0], pal = SKY[cur.sky()].flatMap(hex), slow = 0, lights = [0, 0], sy = scrollY; const P = { x: .5, y: .5, dx: 0, dy: 0, at: -9 }; let born = false, moved = 0, odd = false;
-  const make = (w, txt, asp) => ftex(field(w.lines && w.lines(asp) || split(txt, asp < 1.5), asp));
+  const make = (w, txt, asp) => ftex(field(wall(txt, asp), asp));
   function ready(w, r) { // build or rebuild the word when its text or shape changes
     const asp = r[2] / r[3], txt = w.text();
     if (!w.B || Math.abs(asp - w.asp) > .02) { [w.A, w.B].forEach(x => x && g.deleteTexture(x)); w.asp = asp; w.txt = txt; w.B = make(w, txt, asp); w.A = w.cycle ? null : ftex(drop(asp)); w.m = 1 }
@@ -152,7 +177,7 @@ function sheet(c, regions, words, first) {
     const Q = regions.map(e => [e, e.getBoundingClientRect()]).filter(([, b]) => b.bottom > -190 && b.top < H).slice(0, 2).map(([e, b]) => [b.top, b.bottom, Math.min(1, Math.max(.22, .25 + (H - b.bottom) / (H * .6))), e.dataset.dim ? +e.dataset.dim : 0]);
     if (Q[1] && Math.abs(Q[0][1] - Q[1][0]) < 3) Q[0][1] += 500; // two stretches that touch flow together
     if (!Q.length) { g.bindFramebuffer(g.FRAMEBUFFER, null); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); return false }
-    let best = 1e9; for (const w of words) { const b = rectOf(w), d = w.quiet ? H * .62 : Math.abs(b[1] + b[3] / 2 - H / 2); if (d < best) { best = d; cur = w; cur.r = b } }
+    let best = 1e9; for (const w of words) { const b = rectOf(w), d = w.quiet ? (b[1] + b[3] > -60 ? H * .62 : 1e8) : Math.abs(b[1] + b[3] / 2 - H / 2); if (d < best) { best = d; cur = w; cur.r = b } }
     ready(cur, cur.r); const r = cur.r, seen = !cur.quiet && r[1] < H && r[1] + r[3] > 0; // quiet: sets the colors when no words are near
     if (cur.cycle) cur.m = calm ? 1 : Math.min(1, cur.m + dt / .95); else { const goal = calm ? 1 : Math.min(1, Math.max(0, (H * .98 - r[1]) / (H * (small ? .2 : .5)))); cur.m += (goal - cur.m) * .12 }
     const m = cur.m, e = m < .5 ? 4 * m ** 3 : 1 - (2 - 2 * m) ** 3 / 2, to = SKY[cur.sky()].flatMap(hex); pal = pal.map((v, i) => v + (to[i] - v) * (calm ? 1 : .035)); sy += (scrollY - sy) * (calm ? 1 : .25);
