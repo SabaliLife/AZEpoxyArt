@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#14110f">
 <meta property="og:image" content="https://azepoxyart.com/img/share.jpg"><meta name="twitter:card" content="summary_large_image">
-<link rel="preload" as="image" href="img/hero.webp" media="(min-width:761px)" fetchpriority="high"><link rel="preload" as="image" href="img/phone/hero.webp" media="(max-width:760px)" fetchpriority="high">
+<link rel="preload" as="image" href="img/hero-desktop.webp" media="(min-width:761px)" fetchpriority="high"><link rel="preload" as="image" href="img/hero-phone.webp" media="(max-width:760px)" fetchpriority="high">
 <link rel="preload" href="fonts/heavy.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/barlow-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="live.js" as="script"><link rel="preload" href="app.js" as="script">
@@ -36,7 +36,7 @@ p{margin:0;max-width:60ch}ul,ol{list-style:none;margin:0;padding:0}a{color:inher
 </style></head><body class="night">
 
 <style>
-#top{position:relative;background:#0d0b0a}#hero{position:relative;overflow:hidden;line-height:0}#hero img{display:block;width:100%;height:auto;max-height:max(36.5vw,calc(100svh - 168px));object-fit:cover;object-position:50% 22%}
+#top{position:relative;background:#0d0b0a}#hero{position:relative;overflow:hidden;line-height:0}#hero img{display:block;width:100%;height:auto;max-height:max(41vw,calc(100svh - 224px));object-fit:cover;object-position:50% 22%}
 #hero i{position:absolute;inset:0;background:linear-gradient(105deg,#0000 42%,#ffb37a66 49%,#fff6 51%,#0000 58%) no-repeat;background-size:60% 100%;background-position:-160% 0;mix-blend-mode:color-dodge;animation:gloss 8s ease-in-out 1.5s infinite;pointer-events:none}@keyframes gloss{0%{background-position:-160% 0}45%,to{background-position:260% 0}}
 #band{padding:22px 16px 26px;touch-action:pan-y}
 #resin{position:fixed;inset:0;width:100%;height:100vh;height:100lvh;z-index:2;pointer-events:none;opacity:0;transition:opacity .6s}.live #resin{opacity:1}[data-live]{position:relative}[data-live]>*:not(style){position:relative;z-index:3}
@@ -47,12 +47,12 @@ p{margin:0;max-width:60ch}ul,ol{list-style:none;margin:0;padding:0}a{color:inher
 #hello .lab{font-size:16px}#hello .go{display:flex;gap:8px}#hello input[type=text]{flex:1}#hello .btn{background:#f1ebe2;white-space:nowrap}
 #hello p{color:#cfc5b8;font-size:19px;line-height:1.35}
 .nogl #resin{display:none}.nogl #band{background:linear-gradient(100deg,#0b3a40,#16958e 35%,#f2e0cd 52%,#d9713b 62%,#4c1508)}
-@media(max-width:1100px){.top{position:static!important;background:#0c0a09;padding:6px}}@media(max-width:760px){#hero img{max-height:none}#hello{grid-template-columns:minmax(0,1fr);gap:10px;padding:14px}#hello p{font-size:17px}.top{gap:2px;justify-content:space-between}.top a{padding:0 10px;font-size:15px;white-space:nowrap}.top .me{font-size:13px}.top a:last-child{display:none}}
+#top>.top{position:static;background:#0c0a09;padding:6px}@media(max-width:760px){#hero img{max-height:none}#hello{grid-template-columns:minmax(0,1fr);gap:10px;padding:14px}#hello p{font-size:15px}.top{gap:2px;justify-content:space-between}.top a{padding:0 10px;font-size:15px;white-space:nowrap}.top .me{font-size:13px}.top a:last-child{display:none}}
 </style>
 <canvas id="resin" aria-hidden="true"></canvas>
 <header id="top">
 <nav class="top" aria-label="Main"><a href="#top" class="me">AZ Epoxy Art</a><a href="#show">The work</a><a href="#line">The lineup</a><a href="#how">How it works</a></nav>
-<h1 id="hero"><picture><source media="(max-width:760px)" srcset="img/phone/hero.webp" width="1185" height="822"><img src="img/hero.webp" width="1914" height="822" alt="AZ Epoxy Art. Life is what you pour into it." fetchpriority="high"></picture><i></i></h1>
+<h1 id="hero"><picture><source media="(max-width:760px)" srcset="img/hero-phone.webp" width="1033" height="1263"><img src="img/hero-desktop.webp" width="1816" height="866" alt="AZ Epoxy Art. Life is what you pour into it." fetchpriority="high"></picture><i></i></h1>
 <div id="band" data-live><form id="hello"><div><label class="lab" for="say1">What do you want it to say?</label><div class="go"><input type="text" id="say1" maxlength="26" placeholder="Your name, shop or crew" autocomplete="off" enterkeyhint="go"><button class="btn" type="submit">Pour it</button></div></div>
 <p>Custom resin wall art, serving Arizona and beyond.</p></form></div></header>
 
