@@ -46,19 +46,19 @@ p{margin:0;max-width:60ch}ul,ol{list-style:none;margin:0;padding:0}a{color:inher
 </style>
 <canvas id="resin" aria-hidden="true"></canvas>
 <header id="top" data-live><h1 id="word">AZ Epoxy Art</h1>
-<nav class="top" aria-label="Main"><a href="#top" class="me">AZ Epoxy Art</a><a href="#show">The work</a><a href="#ideas">Ideas</a><a href="#how">How it works</a></nav>
+<nav class="top" aria-label="Main"><a href="#top" class="me">AZ Epoxy Art</a><a href="#show">The work</a><a href="#line">The lineup</a><a href="#how">How it works</a></nav>
 <form id="hello"><div><label class="lab" for="say1">Make it say something</label><div class="go"><input type="text" id="say1" maxlength="26" placeholder="Your name, shop or crew" autocomplete="off"><button class="btn" type="submit">Pour it</button></div></div>
 <div><span class="lab" id="l-sky">Arizona sky <span id="now"></span></span><div class="pick" id="o-sky" role="radiogroup" aria-labelledby="l-sky"></div></div>
 <p>Custom resin wall art, serving Arizona and beyond. Touch the resin to stir it.</p></form></header>
 
 <style>
-#studio{position:relative;display:grid;grid-template-columns:minmax(0,410px) 1fr;grid-template-rows:auto 1fr;gap:0 24px;height:100svh;min-height:940px;max-height:1060px;padding:0 clamp(16px,3vw,40px) 20px;overflow:clip}
+#studio{position:relative;display:grid;grid-template-columns:minmax(0,410px) 1fr;grid-template-rows:auto 1fr;gap:0 24px;height:100svh;min-height:1060px;max-height:1120px;padding:0 clamp(16px,3vw,40px) 20px;overflow:clip}
 #scene{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
 .say,#panel{position:relative;z-index:1}
 #light{position:absolute;z-index:4;right:clamp(16px,3vw,40px);top:124px;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px 0 10px;border:2px solid var(--line);border-radius:3px;background:var(--card);font-weight:700}
 #light i{width:18px;height:28px;border-radius:3px;background:#f6f3ee;box-shadow:inset 0 0 0 2px #151215;position:relative}#light i::after{content:"";position:absolute;left:5px;right:5px;height:10px;top:5px;background:#151215;border-radius:3px;transition:top .2s}.night #light i::after{top:13px}
 .say,#panel{grid-column:1}.say{padding:118px 0 12px}.say h2{font-size:clamp(28px,2.6vw,36px)}.say p{margin-top:6px;font-size:16px;color:var(--soft);font-weight:600}
-#o-font{gap:6px}#o-font span{padding:0 9px;font-size:15px}#panel{isolation:isolate;align-self:start;background:var(--card);border-radius:3px;padding:14px;display:grid;gap:14px;border:1px solid var(--line);box-shadow:0 18px 50px #000a;transition:background .6s}
+#o-font{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-height:190px;overflow-y:auto;overscroll-behavior:contain;padding:3px;margin:0 -3px;scrollbar-color:var(--line) transparent}#o-font span{display:grid;align-content:center;gap:1px;min-height:58px;padding:4px 5px;text-align:center;overflow:hidden}#o-font em{font-style:normal;font-size:19px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:clip}#o-font small{font-size:13px;font-weight:500;line-height:1.1;color:var(--soft)}#o-font input:checked+span small{color:inherit}#o-font label{display:block}#o-font label span{height:100%}#panel{isolation:isolate;align-self:start;background:var(--card);border-radius:3px;padding:14px;display:grid;gap:14px;border:1px solid var(--line);box-shadow:0 18px 50px #000a;transition:background .6s}
 [role=tablist]{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--well);border-radius:3px;padding:4px}
 [role=tab]{min-height:44px;border:0;border-radius:3px;background:none;font-weight:800}[role=tab][aria-selected=true]{background:var(--ink);color:var(--card)}
 [role=tabpanel]{display:grid;gap:13px;padding-inline:4px}
@@ -77,7 +77,7 @@ small{font-size:15px;color:var(--soft)}#err:empty,#said:empty,#note:empty{displa
 .two{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}#p-order input{font-size:16px;min-height:46px}
 .acts{display:flex;gap:8px;flex-wrap:wrap}.acts .btn{flex:1 1 120px;min-height:46px;padding:8px 12px;font-size:16px}
 .lit,.day{transition:opacity .9s}.day{opacity:.4}.lit{opacity:0}.night .lit{opacity:1}.night .day,.night .noled .lit,.noled .lit{opacity:0}
-.dim{transition:filter .9s}.wall{transition:filter .9s;filter:contrast(.5) brightness(1.45)}.night .wall{filter:brightness(.2)}.night .noled .wall{filter:brightness(.42)}.night .dim{filter:brightness(.42)}.night .noled .dim{filter:brightness(.6)}.furn{transition:filter .9s,opacity .5s}.close .furn{opacity:0}.tint{mix-blend-mode:color}.night .tint{opacity:.9}.flat{filter:saturate(.62) brightness(.9)}.ink{filter:brightness(0)}
+.dim{transition:filter .9s}.wall{transition:filter .9s;filter:contrast(.5) brightness(1.45)}.night .wall{filter:brightness(.2)}.night .noled .wall{filter:brightness(.42)}.night .dim{filter:brightness(.42)}.night .noled .dim{filter:brightness(.6)}.furn{transition:filter .9s,opacity .5s}.close .furn{opacity:0}.tint{mix-blend-mode:color}.night .tint{opacity:.9}.flat{filter:saturate(.8) brightness(.96)}.ink{filter:brightness(0)}
 @media(max-width:900px){#studio{display:flex;flex-direction:column;height:auto;max-height:none;min-height:0}.say{order:2;padding:150px 0 10px}#light{top:206px;right:16px}#scene{order:3;position:sticky;top:0;inset-inline:auto;z-index:3;flex:none;width:calc(100% + 32px);height:38svh;min-height:250px;margin-inline:-16px;background:var(--wall);transition:background .6s}#panel{order:4;align-self:auto;margin-top:14px}.say p{display:none}.pick span{padding:0 11px}}
 </style>
 <section id="studio" aria-label="Design studio">
@@ -88,9 +88,9 @@ small{font-size:15px;color:var(--soft)}#err:empty,#said:empty,#note:empty{displa
 <div role="tablist" aria-label="Steps"><button role="tab" type="button" data-tab="design" id="t-design" aria-controls="p-design">Design</button><button role="tab" type="button" data-tab="wall" id="t-wall" aria-controls="p-wall">Your wall</button><button role="tab" type="button" data-tab="order" id="t-order" aria-controls="p-order">Order</button></div>
 <div role="tabpanel" id="p-design" aria-labelledby="t-design">
 <div class="pick" role="radiogroup" aria-label="Start with"><label><input type="radio" name="mode" id="m-w" value="words"><span>Words</span></label><label><input type="radio" name="mode" id="m-p" value="pic"><span>Picture or logo</span></label></div>
-<div id="w-words"><input type="text" id="words" aria-label="What should it say?" placeholder="What should it say?" maxlength="26" autocomplete="off"></div>
+<div id="w-words"><input type="text" id="words" aria-label="What should it say?" placeholder="Type your words" maxlength="26" autocomplete="off"></div>
 <div id="w-pic"><label class="btn alt file"><span id="up">Choose a picture</span><input type="file" id="pic" accept="image/*" aria-label="Choose a picture"></label><label class="chk" id="bgrow"><input type="checkbox" id="bg" checked>Cut out the background</label><small>It stays on your device until you send it.</small></div>
-<fieldset id="g-font"><legend>Lettering</legend><div class="pick" id="o-font"></div></fieldset>
+<fieldset id="g-font"><legend>Lettering <small>24 styles, scroll for more</small></legend><div class="pick" id="o-font"></div></fieldset>
 <fieldset><legend>Shape</legend><div class="pick" id="o-shape"></div></fieldset>
 <fieldset><legend id="l-color">Color</legend><div class="pick" id="o-color"></div></fieldset>
 <div class="pair"><fieldset id="g-finish"><legend>Finish</legend><div class="pick" id="o-finish"></div></fieldset><fieldset><legend>Edge</legend><div class="pick" id="o-edge"></div></fieldset></div>
@@ -131,19 +131,19 @@ main section{padding-block:clamp(44px,6vw,84px)}.head{display:flex;flex-wrap:wra
 #hang li{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:clamp(24px,5vw,80px);align-items:center}#hang li:nth-child(even){grid-template-columns:minmax(0,1fr) minmax(0,1.75fr)}#hang li:nth-child(even) .obj{order:2}
 .obj{display:block;width:100%;padding:0;border:0;background:none;perspective:1300px}.spin{display:block;position:relative;width:min(100%,calc(58vh*var(--r)),calc(560px*var(--r)));aspect-ratio:var(--r);margin:auto;transform-style:preserve-3d;transform:rotateX(4deg) rotateY(-14deg);will-change:transform}
 .spin>*{position:absolute;inset:0;width:100%;height:100%}.spin>i{-webkit-mask-size:100% 100%;mask-size:100% 100%}.side{background:var(--e);filter:brightness(.72)}.spin img{object-fit:cover;transform:translateZ(1.5px)}
-.cast{transform:translateZ(-70px) translate(3%,9%);filter:blur(20px);opacity:.8}.cast i{position:absolute;inset:0;background:#000;-webkit-mask-size:100% 100%;mask-size:100% 100%}#hang li>div{text-shadow:0 0 4px #000,0 2px 18px #000,0 0 40px #000}#hang .btn{text-shadow:none}.sheen{transform:translateZ(2.4px);background:linear-gradient(112deg,#fff0 38%,#fff9 46%,#fff3 50%,#fffa 53%,#fff0 60%) var(--g,40%) 0/320% 100%;mix-blend-mode:screen;opacity:.75}
-.photo .spin{width:min(100%,360px)}.photo .spin img{object-position:50% 28%}
+.cast{transform:translateZ(-70px) translate(3%,9%);filter:blur(20px);opacity:.8}.cast i{position:absolute;inset:0;background:var(--k);-webkit-mask-size:100% 100%;mask-size:100% 100%}#hang li>div{text-shadow:0 0 4px #000,0 2px 18px #000,0 0 40px #000}#hang .btn{text-shadow:none}.sheen{transform:translateZ(2.4px);background:linear-gradient(112deg,#fff0 38%,#fff9 46%,#fff3 50%,#fffa 53%,#fff0 60%) var(--g,40%) 0/320% 100%;mix-blend-mode:screen;opacity:.75}
+.glows .cast{transform:translateZ(-40px) scale(1.12);filter:blur(34px);opacity:.95}
 #hang h3{font:400 clamp(26px,3.3vw,44px)/1.04 Heavy,Impact,sans-serif;margin:0}#hang p{margin:12px 0 20px;font-size:19px;color:var(--soft)}#hang .btn{display:inline-flex;background:#f1ebe2}#hang .btn:hover{background:var(--c)}
-@media(max-width:760px){#hang li,#hang li:nth-child(even){grid-template-columns:minmax(0,1fr);gap:30px}#hang li:nth-child(even) .obj{order:0}.spin{width:min(94%,calc(46vh*var(--r)))}.photo .spin{width:min(78%,300px)}}
+@media(max-width:760px){#hang li,#hang li:nth-child(even){grid-template-columns:minmax(0,1fr);gap:30px}#hang li:nth-child(even) .obj{order:0}.spin{width:min(94%,calc(46vh*var(--r)))}}
 </style>
 <div id="show" data-live data-dim="1"><section id="work"><div class="w"><h2 class="word" id="w-work">The work</h2><ul id="hang"></ul></div></section>
 
 <style>
-.mid{width:fit-content;margin:0 auto 34px;padding:10px 20px;background:#0c0a09;text-align:center;font-size:18px;color:var(--soft)}#ideas-l{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-#ideas-l button{transition:transform .25s}#ideas-l button:hover{transform:scale(1.04)}#ideas-l svg{display:block;width:100%;height:clamp(170px,22vw,270px);overflow:visible}#ideas-l b{display:block;font-size:19px;margin-top:6px}
-@media(max-width:700px){#ideas-l{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#ideas-l b{font-size:17px}}
+.mid{width:fit-content;margin:0 auto 34px;padding:10px 20px;background:#0c0a09;text-align:center;font-size:18px;color:var(--soft)}#line-l{display:flex;flex-wrap:wrap;justify-content:center;align-items:end;gap:clamp(44px,8vh,90px) clamp(16px,3.5vw,54px);padding-block:10px 50px}#line-l li{flex:0 1 calc(33.33% - 40px);max-width:350px}#line-l .spin{width:min(100%,calc(400px*var(--r)))}
+#line-l b{display:block;margin-top:28px;font:400 clamp(18px,1.9vw,25px)/1.1 Heavy,Impact,sans-serif;color:#f1ebe2;text-shadow:0 0 4px #000,0 2px 16px #000}#l-go{margin:0 auto;width:fit-content;background:#f1ebe2}
+@media(max-width:760px){#line-l{gap:44px 14px}#line-l li{flex-basis:calc(50% - 8px)}#line-l b{margin-top:20px}}
 </style>
-<section id="ideas"><div class="w"><h2 class="word" id="w-ideas">Steal an idea</h2><p class="mid">Sample designs. Tap one and change it to yours.</p><ul id="ideas-l"></ul></div></section></div>
+<section id="line"><div class="w"><h2 class="word" id="w-line">The lineup</h2><ul id="line-l"></ul><p class="mid">Six pieces, and no two alike. Pieces like these start at $60.</p><button class="btn" type="button" id="l-go" data-go="design">Design your own</button></div></section></div>
 
 <style>
 #end{background:#14110f;padding-block:60px 30px;color:#f1ebe2}#how{background:var(--wall);padding-block:190px clamp(60px,9vw,120px)!important}

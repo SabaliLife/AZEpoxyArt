@@ -8,8 +8,18 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // Arizona colors: [solid color, shadow side, light color, what it looks like]
 const COLORS = { Canyon: ['#cf5a2b', '#4c1508', '#ff7f45', 'copper, rust and bone'], Turquoise: ['#1ba69d', '#063c3e', '#35d6c8', 'turquoise with copper veins'], Monsoon: ['#3a67e0', '#0b1a4d', '#5b86ff', 'storm blue and white'], Ember: ['#e22d14', '#4d0603', '#ff4a24', 'black, red and orange'], Obsidian: ['#a9b2ba', '#17191b', '#dbe6f2', 'black and silver'], Agave: ['#2c9a55', '#06321a', '#48cf7b', 'desert green'], 'Night bloom': ['#8450e0', '#250d57', '#9f72ff', 'deep purple'], 'Prickly pear': ['#d32a6d', '#530726', '#ff4f93', 'cactus fruit red'] };
-const FONTS = { Heavy: ['Heavy', 400], Block: ['BlockHand', 400], Tag: ['TagHand', 400], Script: ['ScriptHand', 400], 'Old English': ['OldEnglish', 700] };
-const OLD = { Chunky: 'Heavy', White: 'Obsidian', Chrome: 'Obsidian', Red: 'Ember', Orange: 'Canyon', Gold: 'Canyon', Green: 'Agave', Blue: 'Monsoon', Purple: 'Night bloom', Pink: 'Prickly pear' }; // names used before the redesign
+// Lettering: [font family, weight, file in fonts/, real font name, thick enough to skip fattening]
+const FONTS = {
+  Heavy: ['Heavy', 400, 'heavy', 'Dela Gothic One', 1], Tag: ['TagHand', 400, 'tag', 'Sedgwick Ave Display'], Drip: ['L-drip', 400, 'l-drip', 'Rubik Wet Paint', 1], Block: ['BlockHand', 400, 'block', 'Anton', 1],
+  'Old English': ['OldEnglish', 700, 'oldenglish', 'UnifrakturCook'], Marker: ['L-marker', 400, 'l-marker', 'Permanent Marker'], Lowrider: ['ScriptHand', 400, 'script', 'Yesteryear'],
+  Metal: ['L-metal', 400, 'l-metal', 'Metal Mania'], Varsity: ['L-varsity', 400, 'l-varsity', 'Graduate'], Western: ['L-western', 400, 'l-western', 'Rye', 1], Comic: ['L-comic', 400, 'l-comic', 'Bangers', 1],
+  Race: ['L-race', 400, 'l-race', 'Racing Sans One', 1], Stencil: ['L-stencil', 400, 'l-stencil', 'Black Ops One', 1], Gothic: ['L-gothic', 400, 'l-gothic', 'Pirata One'], Brush: ['L-brush', 400, 'l-brush', 'Knewave', 1],
+  'Night drive': ['L-neon', 400, 'l-neon', 'Mr Dafoe'], Slab: ['L-slab', 400, 'l-slab', 'Alfa Slab One', 1], Rocker: ['L-rocker', 400, 'l-rocker', 'New Rocker'], Future: ['L-future', 900, 'l-future', 'Orbitron', 1],
+  Diner: ['L-diner', 400, 'l-diner', 'Lobster'], Pixel: ['L-pixel', 400, 'l-pixel', 'Press Start 2P', 1], Saloon: ['L-saloon', 400, 'l-saloon', 'Sancreek'], Poster: ['L-poster', 400, 'l-poster', 'Bowlby One', 1], Speed: ['L-speed', 400, 'l-speed', 'Faster One', 1]
+};
+document.head.insertAdjacentHTML('beforeend', `<style>${Object.values(FONTS).filter(f => f[0].startsWith('L-')).map(f => `@font-face{font-family:${f[0]};font-weight:${f[1]};src:url(fonts/${f[2]}.woff2) format("woff2");font-display:swap}`).join('')}</style>`);
+const DEF = 'Design your own'; // shown until someone types their own words
+const OLD = { Chunky: 'Heavy', Script: 'Lowrider', White: 'Obsidian', Chrome: 'Obsidian', Red: 'Ember', Orange: 'Canyon', Gold: 'Canyon', Green: 'Agave', Blue: 'Monsoon', Purple: 'Night bloom', Pink: 'Prickly pear' }; // names used before the redesign
 const FINISH = ['Poured', 'Solid'];
 // One still pour per color, shared by every drawing on the page
 const POUR = {}, slug = n => 'pour' + n.replace(/\W/g, '');
@@ -17,26 +27,22 @@ for (const n in COLORS) { const u = LIVE.still(n, 720, 720, 2.3, n.length); if (
 document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${Object.values(POUR).map(p => p.p).join('')}</defs></svg>`);
 const SHAPES = ['Cut to shape', 'Round', 'Poster'], EDGES = ['White', 'Black'], ROOMS = ['Garage', 'Living room', 'Shop', 'Desk', 'My wall'];
 
-// Sample designs people can start from
-const IDEAS = [
-  { n: 'The family name', t: 'Los Morales', font: 'Old English', shape: 'Cut to shape', color: 'Obsidian', edge: 'White', size: 42, room: 'Living room' },
-  { n: 'The barber shop', t: 'Fresh Cuts', font: 'Block', shape: 'Round', color: 'Ember', edge: 'Black', size: 36, room: 'Shop' },
-  { n: 'The car club', t: 'Low & Slow', font: 'Script', shape: 'Cut to shape', color: 'Monsoon', edge: 'White', size: 40, room: 'Garage' },
-  { n: 'The garage', t: 'Built not bought', font: 'Heavy', shape: 'Poster', color: 'Canyon', edge: 'Black', size: 36, room: 'Garage' },
-  { n: 'The area code', t: '520', font: 'Heavy', shape: 'Cut to shape', color: 'Turquoise', edge: 'White', size: 34, room: 'Living room' },
-  { n: 'The gamertag', t: 'GG EZ', font: 'Tag', shape: 'Cut to shape', color: 'Agave', edge: 'Black', size: 26, room: 'Desk' }];
 // cut: the piece lifted out of its photo. edge: the color of its sides
 const WORK = [
   { f: 'cut-money.webp', r: 2.5, edge: '#d9d6cf', t: 'Money', d: 'Graffiti lettering over a dollar bill, sealed with a thick white edge.', a: 'Long dollar bill resin piece with MONEY in yellow graffiti letters', make: { t: 'Money', font: 'Tag', shape: 'Poster', color: 'Agave', edge: 'White', size: 40 } },
+  { f: 'cut-hundred.webp', r: 2.068, edge: '#e2e4e6', t: 'The hundred', d: 'Ben Franklin in full color, with rounded corners and a thick white edge.', a: 'Colorful hundred dollar bill resin piece with Benjamin Franklin', make: { mode: 'pic', shape: 'Cut to shape', color: 'Night bloom', edge: 'White', size: 44 } },
   { f: 'cut-drac.webp', r: 1.25, edge: '#d4d6d6', t: 'Drac', d: 'Cut to the exact shape of the art, with a clean white edge.', a: 'Resin cutout of a short rifle with orange wood panels', make: { mode: 'pic', shape: 'Cut to shape', color: 'Canyon', edge: 'White', size: 36 } },
   { f: 'cut-world.webp', r: 2, edge: '#17171b', t: 'The world is yours', d: 'A black-edged poster with pink spray lettering and cash flying everywhere.', a: 'Black-edged dollar bill poster with pink lettering reading The World Is Yours', make: { t: 'The world is mine', font: 'Tag', shape: 'Poster', color: 'Prickly pear', edge: 'Black', size: 40 } },
-  { f: 'cut-sun.webp', r: .98, edge: '#0e0d0d', t: 'Sun', d: 'Every ray cut by shape, domed and finished in black.', a: 'Glossy cartoon sun with star eyes and a crown of thorns', make: { mode: 'pic', shape: 'Cut to shape', color: 'Canyon', edge: 'Black', size: 26 } },
-  { f: 'jacky.jpg', photo: 1, r: .8, edge: '#1a1214', t: 'Crafts by Jacky', d: 'A round sign for a real shop, lit from behind.', a: 'Round resin sign reading Crafts by Jacky, glowing on a wall', make: { t: 'Your Shop', font: 'Script', shape: 'Round', color: 'Prickly pear', edge: 'Black', size: 30, room: 'Shop' } },
-  { f: 'stickers.jpg', photo: 1, r: .8, edge: '#d9d6cf', t: 'Sticker collage', d: 'A whole collection sealed in one piece. Pieces like this start at $60.', a: 'White-edged resin piece covered in a sticker collage', make: { mode: 'pic', shape: 'Cut to shape', color: 'Night bloom', edge: 'White', size: 24 } }];
+  { f: 'cut-sun.webp', r: 0.988, edge: '#0e0d0d', t: 'Sun', d: 'Every ray cut by shape, domed and finished in black.', a: 'Glossy cartoon sun with star eyes and a crown of thorns', make: { mode: 'pic', shape: 'Cut to shape', color: 'Canyon', edge: 'Black', size: 26 } },
+  { f: 'cut-jacky.webp', r: 1.015, edge: '#d3127c', glow: '#ff2fae', t: 'Crafts by Jacky', d: 'A round sign for a real shop, with lights all the way around the rim.', a: 'Round pink resin sign reading Crafts by Jacky, with a light-up rim', make: { t: 'Your Shop', font: 'Lowrider', shape: 'Round', color: 'Prickly pear', edge: 'Black', size: 30, room: 'Shop' } }];
+// One series, shown together
+const LINEUP = [
+  { f: 'cut-statue.webp', r: 0.723, e: '#d9d6cf', n: 'Marble and plaid', c: 'Obsidian' }, { f: 'cut-blossom.webp', r: 0.783, e: '#17151a', n: 'Cherry blossom', c: 'Prickly pear' },
+  { f: 'cut-stickers.webp', r: 0.793, e: '#d9d6cf', n: 'Sticker collage', c: 'Night bloom' }, { f: 'cut-heart.webp', r: 0.83, e: '#d9d6cf', n: 'Torn heart', c: 'Ember' }, { f: 'cut-bandana.webp', r: .717, e: '#d9d6cf', n: 'Bandana', c: 'Obsidian' }, { f: 'cut-camo.webp', r: 1.058, e: '#d9d6cf', n: 'Camo hug', c: 'Agave' }];
 
-let D = { mode: 'words', t: 'Your Name', font: 'Heavy', shape: 'Cut to shape', color: 'Canyon', finish: 'Poured', edge: 'White', size: 36, led: true, room: 'Garage' };
+let D = { mode: 'words', t: DEF, font: 'Heavy', shape: 'Cut to shape', color: 'Canyon', finish: 'Poured', edge: 'White', size: 36, led: true, room: 'Garage' };
 let pic = null, wall = null, tab = 'design', poured = 1, touched = false, night = true, off = { x: 0, y: 0 }, geo = null;
-const ready = () => D.mode === 'words' ? D.t.trim() : pic;
+const ready = () => D.mode === 'words' ? D.t.trim() && D.t !== DEF : pic;
 
 /* ---------- Pictures: clear a plain background, then grow an outline ---------- */
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -91,7 +97,7 @@ function picArt(edge, glow) { // cached, since outlines take a moment to grow
 /* ---------- Draw one piece as SVG ---------- */
 const cx = canvas(1, 1).getContext('2d');
 function lines(d) {
-  const ws = (d.t.trim() || 'Your Name').split(/\s+/), L = [], [f, wt] = FONTS[d.font];
+  const ws = (d.t.trim() || DEF).split(/\s+/), L = [], [f, wt] = FONTS[d.font];
   for (const w of ws) { const l = L[L.length - 1]; l && (l + ' ' + w).length <= 6 || L.length > 3 ? L[L.length - 1] += ' ' + w : L.push(w) }
   cx.font = `${wt} 100px ${f}, sans-serif`; let y = 0;
   return L.map(t => {
@@ -115,7 +121,7 @@ function build(d, id) {
       sil = () => S(`fill="${gl}" stroke="${gl}" stroke-width="40"`);
     }
   } else {
-    const L = lines(d), [f, wt] = FONTS[d.font], W = Math.max(...L.map(l => l.w)), H = L[L.length - 1].b, m = W / 2, cut = d.shape === 'Cut to shape', thin = d.font !== 'Block' && d.font !== 'Heavy';
+    const L = lines(d), [f, wt] = FONTS[d.font], W = Math.max(...L.map(l => l.w)), H = L[L.length - 1].b, m = W / 2, cut = d.shape === 'Cut to shape', thin = !FONTS[d.font][4];
     const T = a => `<g ${a} stroke-linejoin="round" stroke-linecap="round" font-family="${f}, sans-serif" font-weight="${wt}" text-anchor="middle">${L.map(l => `<text x="${m}" y="${l.y}" font-size="${l.fs}">${esc(l.t)}</text>`).join('')}</g>`;
     if (cut) {
       const o = 33; box = [-o, -o, W + 2 * o, H + 2 * o];
@@ -191,43 +197,43 @@ function target() {
 }
 function look(ms = 700) {
   const to = target(), from = view || to, t0 = performance.now(); cancelAnimationFrame(raf); if (calm) ms = 0;
-  const f = now => { const q = ms ? Math.min(1, (now - t0) / ms) : 1, e = 1 - (1 - q) ** 3; view = from.map((v, i) => v + (to[i] - v) * e); $('scene').setAttribute('viewBox', view.join(' ')); if (q < 1) raf = requestAnimationFrame(f) };
+  const f = now => { const q = ms ? Math.min(1, Math.max(0, now - t0) / ms) : 1, e = 1 - (1 - q) ** 3; view = from.map((v, i) => v + (to[i] - v) * e); $('scene').setAttribute('viewBox', view.join(' ')); if (q < 1) raf = requestAnimationFrame(f) };
   f(t0);
 }
 
 /* ---------- Panel ---------- */
 const opts = (id, list, key, draw) => { $(id).innerHTML = list.map(v => `<label><input type="radio" name="${key}" id="${key}-${v.replace(/\W/g, '')}" value="${v}"${key === 'color' ? ` aria-label="${v}"` : ''}><span${draw ? draw(v) : `>${v}`}</span></label>`).join('') };
 opts('o-shape', SHAPES, 'shape'); opts('o-edge', EDGES, 'edge'); opts('o-finish', FINISH, 'finish'); opts('o-room', ROOMS, 'room');
-opts('o-font', Object.keys(FONTS), 'font', v => ` style="font-family:${FONTS[v][0]};font-weight:${FONTS[v][1]}">${v}`);
+opts('o-font', Object.keys(FONTS), 'font', v => ` title="${v}"><em style="font-family:'${FONTS[v][0]}';font-weight:${FONTS[v][1]}"></em><small>${v}</small>`);
 opts('o-color', Object.keys(COLORS), 'color', v => ` class="dot" title="${v}" style="background:${COLORS[v][0]}${POUR[v] ? ` url(${POUR[v].u}) 30% 40%/260%` : ''}">`);
 function message() {
   const w = D.mode === 'words', v = i => $(i).value.trim();
-  return ["Hi! I designed this on your site and I want it made.", '', w ? `Words: ${D.t.trim()}` : "Picture: I'll send it here", w && `Lettering: ${D.font}`, `Shape: ${D.shape}`, w && `Color: ${D.color} (${COLORS[D.color][3]}), ${D.finish === 'Solid' ? 'solid' : 'poured'}`, `Edge: ${D.edge}`, `Size: about ${D.size} in`, `Light behind it: ${D.led ? w ? 'yes' : D.color.toLowerCase() : 'no'}`, v('city') && `City: ${v('city')}`, v('more') && `Notes: ${v('more')}`, '', "What's the price and the deposit?"].filter(x => x === '' || x).join('\n');
+  return ["Hi! I designed this on your site and I want it made.", '', w ? `Words: ${D.t.trim()}` : "Picture: I'll send it here", w && `Lettering: ${D.font} (font: ${FONTS[D.font][3]})`, `Shape: ${D.shape}`, w && `Color: ${D.color} (${COLORS[D.color][3]}), ${D.finish === 'Solid' ? 'solid' : 'poured'}`, `Edge: ${D.edge}`, `Size: about ${D.size} in`, `Light behind it: ${D.led ? w ? 'yes' : D.color.toLowerCase() : 'no'}`, v('city') && `City: ${v('city')}`, v('more') && `Notes: ${v('more')}`, '', "What's the price and the deposit?"].filter(x => x === '' || x).join('\n').replace(/\n{3,}/g, '\n\n');
 }
-const label = d => d.mode === 'pic' ? 'Your picture' : `“${d.t.trim() || 'Your Name'}”`;
+const label = d => d.mode === 'pic' ? 'Your picture' : `“${d.t.trim() || DEF}”`;
 function sync() {
   const w = D.mode === 'words';
   for (const k of ['mode', 'shape', 'edge', 'finish', 'room', 'font', 'color']) all(`[name=${k}]`).forEach(e => e.checked = e.value === D[k]);
-  if ($('words').value !== D.t) $('words').value = D.t; $('size').value = D.size; $('led').checked = D.led; $('sz').textContent = `${D.size} in`;
+  { const t = D.t === DEF ? '' : D.t; if ($('words').value !== t) $('words').value = t; const show = (D.t.trim() || DEF).split(/\s+/)[0].slice(0, 9); all('#o-font em').forEach((e, i) => { if (e.textContent === show && e.dataset.ok) return; const f = Object.values(FONTS)[i]; cx.font = `${f[1]} 22px '${f[0]}'`; e.textContent = show; e.style.fontSize = `${Math.max(9, Math.min(22, 22 * 98 / cx.measureText(show).width))}px`; if (document.fonts.check(cx.font)) e.dataset.ok = 1 }) } $('size').value = D.size; $('led').checked = D.led; $('sz').textContent = `${D.size} in`;
   $('w-words').hidden = !w; $('w-pic').hidden = w; $('g-font').hidden = !w; $('up').textContent = pic ? 'Change picture' : 'Choose a picture'; $('bgrow').hidden = !(pic?.cut && D.shape === 'Cut to shape'); $('l-color').textContent = `${w ? 'Color' : 'Light color'}: ${D.color}`; $('g-finish').hidden = !w || !POUR[D.color];
   $('w-wall').hidden = D.room !== 'My wall'; $('upw').textContent = wall ? 'Change wall photo' : 'Add a photo of your wall';
   all('[role=tab]').forEach(b => { const on = b.dataset.tab === tab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('p-' + b.dataset.tab).hidden = !on });
-  const go = $('go'); go.hidden = tab === 'order'; go.disabled = !ready(); go.textContent = poured >= 1 && touched ? 'Order this piece' : 'Pour the resin';
+  const go = $('go'); go.hidden = tab === 'order'; go.disabled = false; go.textContent = poured >= 1 && touched && ready() ? 'Order this piece' : 'Pour the resin';
   $('scene').classList.toggle('noled', !D.led); $('scene').classList.toggle('close', tab !== 'wall'); document.body.classList.toggle('night', night); $('light').setAttribute('aria-pressed', !night); $('lt').textContent = night ? 'Lights on' : 'Lights off';
   $('scene').setAttribute('aria-label', `${label(D)} as a ${D.color.toLowerCase()} resin piece, ${D.size} inches, on a wall`);
-  $('msg').textContent = touched ? message() : 'Start on the Design tab. Type a name or add a picture, and your message writes itself.'; $('dm').hidden = !touched; $('b-name').textContent = label(D); $('t-go').textContent = touched && ready() ? 'Order this piece' : 'Start designing'; $('t-p').textContent = touched && ready() ? `${label(D)} is one message away from being real.` : 'Give it a name, a logo or a wild idea. It takes about a minute.'; $('b-info').textContent = `${D.shape}, ${D.size} in`;
+  $('msg').textContent = touched && ready() ? message() : 'Start on the Design tab. Type a name or add a picture, and your message writes itself.'; $('dm').hidden = !(touched && ready()); $('b-name').textContent = label(D); $('t-go').textContent = touched && ready() ? 'Order this piece' : 'Start designing'; $('t-p').textContent = touched && ready() ? `${label(D)} is one message away from being real.` : 'Give it a name, a logo or a wild idea. It takes about a minute.'; $('b-info').textContent = `${D.shape}, ${D.size} in`;
   $('note').textContent = '';
 }
-function edit(ch, flat = true) { Object.assign(D, ch); if (flat) { poured = 0; touched = true; cancelAnimationFrame(pr) } paint(); sync(); look(tab === 'wall' ? 0 : 250); if (tab === 'design') $('bar').classList.toggle('mine', touched) }
+function edit(ch, flat = true) { Object.assign(D, ch); if (flat) { poured = 0; touched = true; cancelAnimationFrame(pr) } paint(); sync(); look(tab === 'wall' ? 0 : 250); if (tab === 'design') $('bar').classList.toggle('mine', touched && !!ready()) }
 // On phones the piece stays pinned on top, so bring each step up to just under it
 function rise() { if (innerWidth > 900) return; const gap = $('panel').getBoundingClientRect().top - $('scene').clientHeight - 10; if (gap < 0 || gap > 120) { const y = $('studio').offsetTop + $('say').offsetHeight + $('say').offsetTop + 4; scrollTo({ top: y, behavior: calm ? 'auto' : 'smooth' }) } }
 function goTab(t) { tab = t; sync(); look(); rise() }
 let pr = 0;
 function pour() {
-  if (!ready()) return; touched = true; tab = 'design'; sync(); look(300); $('go').disabled = true; $('go').textContent = 'Pouring…';
+  if (!ready()) { tab = 'design'; sync(); look(); $('err').textContent = D.mode === 'words' ? 'Type your words first, then pour it.' : 'Add a picture first, then pour it.'; if (D.mode === 'words') $('words').focus(); return } touched = true; tab = 'design'; sync(); look(300); $('go').disabled = true; $('go').textContent = 'Pouring…';
   const t0 = performance.now(), ms = calm ? 1 : 2100;
   const f = now => {
-    const q = Math.min(1, (now - t0) / ms); poured = q; level(q, (now - t0) / 1000);
+    const q = Math.min(1, Math.max(0, now - t0) / ms); poured = q; level(q, (now - t0) / 1000);
     if (q < 1) return pr = requestAnimationFrame(f);
     save(); pr = setTimeout(() => { night = true; tab = 'wall'; sync(); look(1400); rise(); $('said').textContent = `${label(D)} is done. This is how ${D.size} inches looks on the wall.` }, calm ? 0 : 450);
   }; pr = requestAnimationFrame(f);
@@ -237,7 +243,7 @@ function start(d) { D = { ...D, mode: 'words', ...d }; off = { x: 0, y: 0 }; tab
 
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.id === 'words') edit({ t: t.value });
+  if (t.id === 'words') { $('err').textContent = ''; edit({ t: t.value.trim() ? t.value : DEF }) }
   else if (t.id === 'size') { D.size = +t.value; paint(); sync(); look(0) }
   else if (t.id === 'led') { D.led = t.checked; sync() }
   else if (t.id === 'bg') edit({});
@@ -256,7 +262,7 @@ $('wallpic').addEventListener('change', async e => {
 });
 addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); usePic(e.dataTransfer.files[0]) });
 all('[role=tab]').forEach((b, i, a) => { b.addEventListener('click', () => goTab(b.dataset.tab)); b.addEventListener('keydown', e => { const n = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (n) { const x = a[(i + n + a.length) % a.length]; x.focus(); goTab(x.dataset.tab) } }) });
-$('go').addEventListener('click', () => poured >= 1 && touched ? goTab('order') : pour());
+$('go').addEventListener('click', () => poured >= 1 && touched && ready() ? goTab('order') : pour());
 $('light').addEventListener('click', () => { night = !night; sync() });
 $('back').addEventListener('click', () => goTab('design'));
 
@@ -280,7 +286,7 @@ $('dm').addEventListener('click', () => {
 const framed = (() => { try { return self !== top } catch { return true } })();
 async function png() {
   const fam = D.mode === 'words' ? FONTS[D.font] : null; let css = '';
-  if (fam) { const file = { Heavy: 'heavy', OldEnglish: 'oldenglish', TagHand: 'tag', BlockHand: 'block', ScriptHand: 'script' }[fam[0]], b = await (await fetch(`fonts/${file}.woff2`)).blob(), u = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b) }); css = `<style>@font-face{font-family:${fam[0]};font-weight:${fam[1]};src:url(${u})}</style>` }
+  if (fam) { const b = await (await fetch(`fonts/${fam[2]}.woff2`)).blob(), u = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b) }); css = `<style>@font-face{font-family:${fam[0]};font-weight:${fam[1]};src:url(${u})}</style>` }
   const box = document.createElement('div'); box.innerHTML = card(D, 'x', D.led); const s = box.firstChild, [X, Y, W, H] = s.getAttribute('viewBox').split(' ').map(Number), Z = Math.max(W, H) * 1.12, c = canvas(1080, 1080), g = c.getContext('2d');
   s.setAttribute('viewBox', `${X + W / 2 - Z / 2} ${Y + H / 2 - Z / 2} ${Z} ${Z}`); s.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); s.setAttribute('width', 1080); s.setAttribute('height', 1080); s.insertAdjacentHTML('afterbegin', css + (POUR[D.color] ? `<defs>${POUR[D.color].p}</defs>` : ''));
   const i = new Image(); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(s)); await i.decode(); await new Promise(r => setTimeout(r, 120));
@@ -299,7 +305,8 @@ if (!framed) { // saving and sharing only work on the real site, not inside a pr
 }
 
 /* ---------- Saved pieces, kept in this browser ---------- */
-const KEY = 'azepoxy-pieces'; let mine = []; try { mine = JSON.parse(localStorage.getItem(KEY)) || [] } catch { }
+const KEY = 'azepoxy-pieces-2', GONE = ['Built not bought', 'Los Morales', 'Fresh Cuts', 'Low & Slow', '520', 'GG EZ', 'No Skips', 'Sweet Crumb', 'Your Name'];
+let mine = []; try { mine = JSON.parse(localStorage.getItem(KEY)) || (JSON.parse(localStorage.getItem('azepoxy-pieces')) || []).filter(d => !GONE.includes(d?.t)) } catch { } // older saves carry over, minus the retired samples
 mine = mine.map(d => d && ({ ...d, font: OLD[d.font] || d.font, color: OLD[d.color] || d.color })).filter(d => d && typeof d.t === 'string' && COLORS[d.color] && FONTS[d.font]);
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(mine)) } catch { } };
 function save() { if (D.mode !== 'words') return; const s = d => [d.t, d.font, d.shape, d.color, d.edge, d.finish].join(); mine = [{ ...D, room: D.room === 'My wall' ? 'Living room' : D.room }, ...mine.filter(d => s(d) !== s(D))].slice(0, 8); keep(); shelf() }
@@ -309,17 +316,17 @@ $('clear').addEventListener('click', () => { mine = []; keep(); shelf() });
 
 /* ---------- Gallery and ideas ---------- */
 // Each piece hangs in 3D: a stack of slices makes the thickness, and a sheen slides over the face as it turns
-$('hang').innerHTML = WORK.map((w, i) => { const u = `url(img/${w.f})`, m = w.photo ? '' : `-webkit-mask-image:${u};mask-image:${u};`; return `<li class="${w.photo ? 'photo' : ''}" style="--r:${w.r};--e:${w.edge}"><button type="button" class="obj" data-i="${i}" aria-label="Make one like ${esc(w.t)}"><span class="spin"><i class="cast"><i style="${m}"></i></i>${Array.from({ length: 9 }, (_, n) => `<i class="side" style="${m}transform:translateZ(${-22 + n * 2.6}px)"></i>`).join('')}<img src="img/${w.f}" alt="${esc(w.a)}" loading="lazy"><i class="sheen" style="${m}"></i></span></button><div><h3>${esc(w.t)}</h3><p>${esc(w.d)}</p><button type="button" class="btn" data-i="${i}">Make one like this</button></div></li>` }).join('');
-$('hang').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) start(WORK[b.dataset.i].make) });
+const slab = (f, alt) => { const u = `url(img/${f})`, m = `-webkit-mask-image:${u};mask-image:${u};`; return `<span class="spin"><i class="cast"><i style="${m}"></i></i>${Array.from({ length: 9 }, (_, n) => `<i class="side" style="${m}transform:translateZ(${-22 + n * 2.6}px)"></i>`).join('')}<img src="img/${f}" alt="${esc(alt)}" loading="lazy"><i class="sheen" style="${m}"></i></span>` };
+$('hang').innerHTML = WORK.map((w, i) => `<li${w.glow ? ' class="glows"' : ''} style="--r:${w.r};--e:${w.edge};--k:${w.glow || '#000'}"><button type="button" class="obj" data-i="${i}" aria-label="Make one like ${esc(w.t)}">${slab(w.f, w.a)}</button><div><h3>${esc(w.t)}</h3><p>${esc(w.d)}</p><button type="button" class="btn" data-i="${i}">Make one like this</button></div></li>`).join('');
+$('line-l').innerHTML = LINEUP.map((d, i) => `<li style="--r:${d.r};--e:${d.e};--k:#000"><button type="button" class="obj" data-i="${i}" aria-label="Make one like ${d.n}">${slab(d.f, d.n)}<b>${d.n}</b></button></li>`).join('');
+$('line-l').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { const d = LINEUP[b.dataset.i]; start({ mode: 'pic', shape: 'Cut to shape', color: d.c, edge: d.n === 'Cherry blossom' ? 'Black' : 'White', size: 24 }) } });
 {
   const near = new Set(), io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? near.add(e.target) : near.delete(e.target)); if (near.size && !run) turn(0) }, { rootMargin: '80px' }); let run = 0, mx = -1, my = -1;
   const put = (li, x, y) => { const s = li.querySelector('.spin'); li.X = (li.X || 0) + (x - (li.X || 0)) * .09; li.Y = (li.Y || 0) + (y - (li.Y || 0)) * .09; s.style.transform = `rotateX(${li.X}deg) rotateY(${li.Y}deg)`; s.style.setProperty('--g', `${50 - li.Y * 2.6 + li.X * 1.6}%`) };
   const turn = now => { near.forEach(li => { const b = li.firstChild.getBoundingClientRect(), i = [...li.parentNode.children].indexOf(li), on = mx > b.left - 60 && mx < b.right + 60 && my > b.top - 60 && my < b.bottom + 60, off = (b.top + b.height / 2 - innerHeight / 2) / innerHeight; on ? put(li, -((my - b.top) / b.height - .5) * 26, ((mx - b.left) / b.width - .5) * 42) : put(li, off * 22 + Math.sin(now / 1900 + i) * 3, (i % 2 ? -1 : 1) * 21 * Math.cos(now / 2600 + i * 1.3) + off * (i % 2 ? 16 : -16)) }); run = near.size ? requestAnimationFrame(turn) : 0 };
-  if (!calm) { all('#hang>li').forEach(li => io.observe(li)); addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX; my = e.clientY } }, { passive: true }); addEventListener('scroll', () => mx = -1, { passive: true }) }
+  if (!calm) { all('#hang>li,#line-l>li').forEach(li => io.observe(li)); addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX; my = e.clientY } }, { passive: true }); addEventListener('scroll', () => mx = -1, { passive: true }) }
 }
-function ideas() { $('ideas-l').innerHTML = IDEAS.map((d, i) => `<li><button type="button" data-i="${i}" style="--c:${COLORS[d.color][0]}">${card(d, 'i' + i)}<b>${d.n}</b></button></li>`).join('') }
-$('ideas-l').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { const { n, ...d } = IDEAS[b.dataset.i]; start(d) } });
-all('[data-go]').forEach(b => b.addEventListener('click', () => { if (b.dataset.go === 'order' && touched) { if (poured < 1) { toStudio(); setTimeout(pour, 600) } else { tab = 'order'; sync(); toStudio() } } else { toStudio(); goTab('design') } }));
+all('[data-go]').forEach(b => b.addEventListener('click', () => { if (b.dataset.go === 'order' && touched && ready()) { if (poured < 1) { toStudio(); setTimeout(pour, 600) } else { tab = 'order'; sync(); toStudio() } } else { toStudio(); goTab('design') } }));
 { let past = false, end = false; const bar = () => $('bar').classList.toggle('up', past && !end);
   new IntersectionObserver(([e]) => { past = !e.isIntersecting && e.boundingClientRect.top < 0; bar() }, { threshold: .12 }).observe($('studio')); new IntersectionObserver(([e]) => { end = e.isIntersecting; bar() }).observe($('turn')) }
 const sizer = new ResizeObserver(() => geo && look(0)); sizer.observe($('scene')); sizer.observe($('panel'));
@@ -332,12 +339,12 @@ const DAY = ['Dawn', 'Midday', 'Sunset', 'Night']; let now0 = sky, saying = 'AZ 
 const later = n => () => DAY[(DAY.indexOf(now0) + n) % 4];
 const headBox = () => { const b = $('top').getBoundingClientRect(), w = b.width, h = b.height, wide = w > 900, t = wide ? 76 : 70, bt = $('hello').offsetHeight + (wide ? 44 : 30); return [wide ? w * .04 : 6, b.top + t, wide ? w * .92 : w - 12, Math.max(180, h - t - bt)] };
 const brand = a => saying === 'AZ Epoxy Art' ? a > 1.5 ? ['AZ', 'EPOXY ART'] : ['AZ', 'EPOXY', 'ART'] : null;
-const mineNow = () => touched && D.mode === 'words' && D.t.trim() ? D.t : 'Your turn';
+const mineNow = () => touched && D.mode === 'words' && ready() ? D.t : 'Your turn';
 let live = null;
 try {
   live = LIVE.sheet($('resin'), all('[data-live]'), [
     { el: $('top'), box: headBox, text: () => saying, lines: a => brand(a), sky: () => now0, cycle: 1 },
-    { el: $('w-work'), text: () => 'The work', sky: later(1) }, { el: $('w-ideas'), text: () => 'Steal an idea', sky: later(1) },
+    { el: $('w-work'), text: () => 'The work', sky: later(1) }, { el: $('w-line'), text: () => 'The lineup', sky: later(1) },
     { el: $('w-first'), text: () => 'Arizona did it first', sky: later(2) }, { el: $('w-turn'), text: mineNow, sky: later(3) }])
 } catch (e) { console.warn('Living resin unavailable', e) }
 if (!live) document.body.classList.add('nogl');
@@ -348,11 +355,12 @@ let st = 0; $('say1').addEventListener('input', () => { clearTimeout(st); st = s
 $('hello').addEventListener('submit', e => { e.preventDefault(); const t = $('say1').value.trim(); $('say1').blur(); if (t) { D = { ...D, mode: 'words', t }; off = { x: 0, y: 0 }; tab = 'design'; $('said').textContent = ''; edit({}); toStudio(); setTimeout(pour, calm ? 0 : 1300) } else { toStudio(); goTab('design') } });
 /* ---------- Start ---------- */
 const hot = self.claude?.hot;
-hot?.snapshot?.(() => ({ D, tab, poured: poured >= 1 ? 1 : 0, touched, night, city: $('city').value, more: $('more').value }));
+hot?.snapshot?.(() => ({ v: 2, D, tab, poured: poured >= 1 ? 1 : 0, touched, night, city: $('city').value, more: $('more').value }));
 function boot(s) {
-  if (s?.D) { ({ tab, poured, touched, night } = s); D = { ...D, ...s.D, mode: 'words' }; D.font = OLD[D.font] || D.font; D.color = OLD[D.color] || D.color; if (D.room === 'My wall') D.room = 'Living room'; $('city').value = s.city || ''; $('more').value = s.more || '' }
-  const draw = () => { paint(); sync(); look(0); ideas(); shelf() }; draw();
-  Promise.all(Object.values(FONTS).map(([f, w]) => document.fonts.load(`${w} 100px ${f}`))).then(() => { draw(); live?.refit() }, () => { });
+  if (s?.D && s.v === 2) { ({ tab, poured, touched, night } = s); D = { ...D, ...s.D, mode: 'words' }; D.font = OLD[D.font] || D.font; D.color = OLD[D.color] || D.color; if (D.room === 'My wall') D.room = 'Living room'; $('city').value = s.city || ''; $('more').value = s.more || '' }
+  const draw = () => { paint(); sync(); look(0); shelf() }; draw();
+  const need = ([f, w]) => document.fonts.load(`${w} 100px ${f}`), again = () => { draw(); live?.refit() };
+  Promise.all([need(FONTS.Heavy), need(FONTS[D.font])]).then(again, () => { }).then(() => Promise.allSettled(Object.values(FONTS).map(need))).then(() => { paint(); sync(); shelf() });
 }
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 }

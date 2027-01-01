@@ -100,7 +100,7 @@ function gl2(c, opt) {
 let still = () => null;
 try {
   const c = document.createElement('canvas'), k = gl2(c, { preserveDrawingBuffer: true });
-  if (k) { const { g, prog } = k, P = prog(STILL); still = (name, w, h, zoom = 2.1, seed = 3) => { const p = POURS[name]; if (!p || g.isContextLost()) return null; c.width = w; c.height = h; g.viewport(0, 0, w, h); g.useProgram(P.p); const v = p.map(hex); v[0] = v[0].map((x, i) => x * .4 + v[1][i] * .6); g.uniform3fv(P.u('P[0]'), v.flat()); g.uniform2f(P.u('R'), w, h); g.uniform2f(P.u('O'), seed * 3.7, seed * 1.9); g.uniform1f(P.u('Z'), zoom); g.drawArrays(g.TRIANGLES, 0, 3); return c.toDataURL('image/jpeg', .85) } }
+  if (k) { const { g, prog } = k, P = prog(STILL); still = (name, w, h, zoom = 2.1, seed = 3) => { const p = POURS[name]; if (!p || g.isContextLost()) return null; c.width = w; c.height = h; g.viewport(0, 0, w, h); g.useProgram(P.p); const v = p.map(hex); v[0] = v[0].map((x, i) => x * .2 + v[1][i] * .8); v[1] = v[1].map((x, i) => x * .55 + v[2][i] * .45); g.uniform3fv(P.u('P[0]'), v.flat()); g.uniform2f(P.u('R'), w, h); g.uniform2f(P.u('O'), seed * 3.7, seed * 1.9); g.uniform1f(P.u('Z'), zoom); g.drawArrays(g.TRIANGLES, 0, 3); return c.toDataURL('image/jpeg', .85) } }
 } catch (e) { console.warn('Still pours unavailable', e) }
 
 /* ---------- Words as distance fields, which is what lets one melt into another ---------- */
