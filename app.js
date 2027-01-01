@@ -22,8 +22,25 @@ const FONTS = {
   Metal: ['L-metal', 400, 'l-metal', 'Metal Mania'], Varsity: ['L-varsity', 400, 'l-varsity', 'Graduate'], Western: ['L-western', 400, 'l-western', 'Rye', 1], Comic: ['L-comic', 400, 'l-comic', 'Bangers', 1],
   Race: ['L-race', 400, 'l-race', 'Racing Sans One', 1], Stencil: ['L-stencil', 400, 'l-stencil', 'Black Ops One', 1], Gothic: ['L-gothic', 400, 'l-gothic', 'Pirata One'], Brush: ['L-brush', 400, 'l-brush', 'Knewave', 1],
   'Night drive': ['L-neon', 400, 'l-neon', 'Mr Dafoe'], Slab: ['L-slab', 400, 'l-slab', 'Alfa Slab One', 1], Rocker: ['L-rocker', 400, 'l-rocker', 'New Rocker'], Future: ['L-future', 900, 'l-future', 'Orbitron', 1],
-  Diner: ['L-diner', 400, 'l-diner', 'Lobster'], Pixel: ['L-pixel', 400, 'l-pixel', 'Press Start 2P', 1], Saloon: ['L-saloon', 400, 'l-saloon', 'Sancreek'], Poster: ['L-poster', 400, 'l-poster', 'Bowlby One', 1], Speed: ['L-speed', 400, 'l-speed', 'Faster One', 1]
+  Diner: ['L-diner', 400, 'l-diner', 'Lobster'], Pixel: ['L-pixel', 400, 'l-pixel', 'Press Start 2P', 1], Saloon: ['L-saloon', 400, 'l-saloon', 'Sancreek'], Poster: ['L-poster', 400, 'l-poster', 'Bowlby One', 1], Speed: ['L-speed', 400, 'l-speed', 'Faster One', 1],
+  Spray: ['L-spray', 400, 'l-spray', 'Rubik Spray Paint', 1],
+  Bubble: ['L-bubble', 400, 'l-bubble', 'Titan One', 1],
+  Riot: ['L-riot', 400, 'l-riot', 'Protest Guerrilla', 1],
+  Tattoo: ['L-tattoo', 400, 'l-tattoo', 'Fruktur', 1],
+  Cathedral: ['L-cathedral', 400, 'l-cathedral', 'Jacquard 24'],
+  Crest: ['L-crest', 900, 'l-crest', 'Texturina', 1],
+  Blade: ['L-blade', 400, 'l-blade', 'Blaka', 1],
+  Slasher: ['L-slasher', 400, 'l-slasher', 'Butcherman', 1],
+  Creep: ['L-creep', 400, 'l-creep', 'Creepster', 1],
+  Blood: ['L-blood', 400, 'l-blood', 'Nosifer', 1],
+  Cruiser: ['L-cruiser', 400, 'l-cruiser', 'Oleo Script Swash Caps'],
+  Surf: ['L-surf', 400, 'l-surf', 'Pacifico'],
+  Ink: ['L-ink', 400, 'l-ink', 'Kaushan Script'],
+  Billboard: ['L-billboard', 400, 'l-billboard', 'Bungee', 1],
+  Loud: ['L-loud', 400, 'l-loud', 'Luckiest Guy', 1],
+  Retro: ['L-retro', 400, 'l-retro', 'Shrikhand', 1]
 };
+const KINDS = { All: null, Street: ['Tag', 'Drip', 'Spray', 'Marker', 'Brush', 'Bubble', 'Riot', 'Comic'], 'Old English': ['Old English', 'Gothic', 'Tattoo', 'Cathedral', 'Crest', 'Blade', 'Rocker'], Script: ['Lowrider', 'Night drive', 'Cruiser', 'Diner', 'Ink', 'Surf'], Dark: ['Metal', 'Slasher', 'Creep', 'Blood'], Bold: ['Heavy', 'Block', 'Slab', 'Billboard', 'Poster', 'Loud', 'Stencil', 'Race', 'Speed'], Retro: ['Varsity', 'Western', 'Saloon', 'Retro', 'Future', 'Pixel'] };
 document.head.insertAdjacentHTML('beforeend', `<style>${Object.values(FONTS).filter(f => f[0].startsWith('L-')).map(f => `@font-face{font-family:${f[0]};font-weight:${f[1]};src:url(fonts/${f[2]}.woff2) format("woff2");font-display:swap}`).join('')}</style>`);
 const DEF = 'Design your own'; // shown until someone types their own words
 const OLD = { Chunky: 'Heavy', Script: 'Lowrider', White: 'Obsidian', Chrome: 'Obsidian', Red: 'Ember', Orange: 'Canyon', Gold: 'Canyon', Green: 'Agave', Blue: 'Monsoon', Purple: 'Night bloom', Pink: 'Prickly pear' }; // names used before the redesign
@@ -114,7 +131,7 @@ function picArt(edge, glow) { // cached, since outlines take a moment to grow
 /* ---------- Draw one piece as SVG ---------- */
 const cx = canvas(1, 1).getContext('2d');
 // Script lettering stays joined; everything else gets a little air so outlines do not close the gaps
-const JOINED = ['Lowrider', 'Night drive', 'Diner'], AIR = { Drip: .05, Speed: .06, Future: .05, Saloon: .05, Western: .04, Metal: .04 };
+const JOINED = ['Lowrider', 'Night drive', 'Diner', 'Cruiser', 'Surf', 'Ink'], AIR = { Drip: .05, Speed: .06, Future: .05, Saloon: .05, Western: .04, Metal: .04, Tattoo: .05, Slasher: .07, Cathedral: .05, Blade: .05, Creep: .05, Blood: .05 };
 // Tries every way to break the words into up to four lines and keeps the one that reads biggest
 function lines(d) {
   const ws = (d.t.trim() || DEF).replace(/[–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').split(/\s+/), [f, wt] = FONTS[d.font], ls = JOINED.includes(d.font) ? 0 : AIR[d.font] ?? .025, seen = {};
@@ -234,6 +251,8 @@ const opts = (id, list, key, draw) => { $(id).innerHTML = list.map(v => `<label>
 opts('o-shape', SHAPES, 'shape'); opts('o-edge', EDGES, 'edge'); opts('o-finish', FINISH, 'finish'); opts('o-room', ROOMS, 'room');
 opts('o-font', Object.keys(FONTS), 'font', v => ` title="${v}"><em></em><small>${v}</small>`);
 { const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); need(FONTS[e.target.querySelector('input').value]) } }), { rootMargin: '120px' }); all('#o-font label').forEach(l => io.observe(l)) }
+$('kind').innerHTML = Object.keys(KINDS).map((k, i) => `<button type="button" aria-pressed="${!i}">${k}</button>`).join('');
+$('kind').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = KINDS[b.textContent]; for (const x of $('kind').children) x.setAttribute('aria-pressed', x === b); all('#o-font label').forEach(l => l.hidden = k && !k.includes(l.firstChild.value)); $('o-font').scrollTo(0, 0) });
 opts('o-color', Object.keys(COLORS), 'color', v => ` class="dot" title="${v}" style="background:${COLORS[v][0]}">`);
 function rows() {
   const w = D.mode === 'words';
