@@ -10,7 +10,8 @@ const QUOTE = { form: '', uploads: false };
 const IG = 'https://ig.me/m/azepoxyart';
 const $ = i => document.getElementById(i), all = (q, el = document) => [...el.querySelectorAll(q)];
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, phone = matchMedia('(max-width:760px)').matches;
+if (phone) $('show').after($('studio'), $('mine')); // on phones his work comes first, then the studio
 
 // Arizona colors: [solid color, shadow side, light color, what it looks like]
 const COLORS = { Canyon: ['#cf5a2b', '#4c1508', '#ff7f45', 'copper, rust and bone'], Turquoise: ['#1ba69d', '#063c3e', '#35d6c8', 'turquoise with copper veins'], Monsoon: ['#3a67e0', '#0b1a4d', '#5b86ff', 'storm blue and white'], Ember: ['#e22d14', '#4d0603', '#ff4a24', 'black, red and orange'], Obsidian: ['#a9b2ba', '#17191b', '#dbe6f2', 'black and silver'], Agave: ['#2c9a55', '#06321a', '#48cf7b', 'desert green'], 'Night bloom': ['#8450e0', '#250d57', '#9f72ff', 'deep purple'], 'Prickly pear': ['#d32a6d', '#530726', '#ff4f93', 'cactus fruit red'] };
@@ -38,14 +39,14 @@ function pourOf(n) {
 const idle = f => self.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 60);
 const SHAPES = ['Cut to shape', 'Round', 'Poster'], EDGES = ['White', 'Black'], ROOMS = ['Garage', 'Living room', 'Shop', 'Desk', 'My wall'];
 
-// cut: the piece lifted out of its photo. edge: the color of its sides
+// cut: the piece lifted out of its photo. edge: the color of its sides. ask: an original people can request as is, with a hint for what to change
 const WORK = [
-  { f: 'cut-money.webp', r: 2.5, edge: '#d9d6cf', t: 'Money', d: 'Graffiti lettering over a dollar bill, sealed with a thick white edge.', a: 'Long dollar bill resin piece with MONEY in yellow graffiti letters', make: { t: 'Money', font: 'Tag', shape: 'Poster', color: 'Agave', edge: 'White', size: 40 } },
-  { f: 'cut-hundred.webp', r: 2.068, edge: '#e2e4e6', t: 'The hundred', d: 'Ben Franklin in full color, with rounded corners and a thick white edge.', a: 'Colorful hundred dollar bill resin piece with Benjamin Franklin', make: { mode: 'pic', shape: 'Cut to shape', color: 'Night bloom', edge: 'White', size: 44 } },
+  { f: 'cut-money.webp', r: 2.5, edge: '#d9d6cf', ask: 'Another word? Different colors?', t: 'Money', d: 'Graffiti lettering over a dollar bill, sealed with a thick white edge.', a: 'Long dollar bill resin piece with MONEY in yellow graffiti letters', make: { t: 'Money', font: 'Tag', shape: 'Poster', color: 'Agave', edge: 'White', size: 40 } },
+  { f: 'cut-hundred.webp', r: 2.068, edge: '#e2e4e6', ask: 'Different colors? A name on it?', t: 'The hundred', d: 'Ben Franklin in full color, with rounded corners and a thick white edge.', a: 'Colorful hundred dollar bill resin piece with Benjamin Franklin', make: { mode: 'pic', shape: 'Cut to shape', color: 'Night bloom', edge: 'White', size: 44 } },
   { f: 'cut-drac.webp', r: 1.25, edge: '#d4d6d6', t: 'Drac', d: 'Cut to the exact shape of the art, with a clean white edge.', a: 'Resin cutout of a short rifle with orange wood panels', make: { mode: 'pic', shape: 'Cut to shape', color: 'Canyon', edge: 'White', size: 36 } },
   { f: 'cut-world.webp', r: 2, edge: '#17171b', t: 'The world is yours', d: 'A black-edged poster with pink spray lettering and cash flying everywhere.', a: 'Black-edged dollar bill poster with pink lettering reading The World Is Yours', make: { t: 'The world is mine', font: 'Tag', shape: 'Poster', color: 'Prickly pear', edge: 'Black', size: 40 } },
   { f: 'cut-sun.webp', r: 0.988, edge: '#0e0d0d', t: 'Sun', d: 'Every ray cut by shape, domed and finished in black.', a: 'Glossy cartoon sun with star eyes and a crown of thorns', make: { mode: 'pic', shape: 'Cut to shape', color: 'Canyon', edge: 'Black', size: 26 } },
-  { f: 'cut-jacky.webp', r: 1.015, edge: '#d3127c', glow: '#ff2fae', t: 'Crafts by Jacky', d: 'A round sign for a real shop, with lights all the way around the rim.', a: 'Round pink resin sign reading Crafts by Jacky, with a light-up rim', make: { t: 'Your Shop', font: 'Lowrider', shape: 'Round', color: 'Prickly pear', edge: 'Black', size: 30, room: 'Shop' } }];
+  { f: 'cut-jacky.webp', r: 1.015, edge: '#d3127c', glow: '#ff2fae', ask: 'Your shop name and what you sell', t: 'Crafts by Jacky', d: 'A round sign for a real shop, with lights all the way around the rim.', a: 'Round pink resin sign reading Crafts by Jacky, with a light-up rim', make: { t: 'Your Shop', font: 'Lowrider', shape: 'Round', color: 'Prickly pear', edge: 'Black', size: 30, room: 'Shop' } }];
 // One series, shown together
 const LINEUP = [
   { f: 'cut-statue.webp', r: 0.723, e: '#d9d6cf', n: 'Marble and plaid', c: 'Obsidian' }, { f: 'cut-blossom.webp', r: 0.783, e: '#17151a', n: 'Cherry blossom', c: 'Prickly pear' },
@@ -266,7 +267,7 @@ function pour() {
     save(); pr = setTimeout(() => { night = true; tab = 'wall'; sync(); look(1400); rise(); navigator.vibrate?.(14); $('said').textContent = `${label(D)} is done. This is how ${D.size} inches looks on the wall.` }, calm ? 0 : 450);
   }; pr = requestAnimationFrame(f);
 }
-const toStudio = () => $('studio').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
+const toStudio = () => $('studio').scrollIntoView({ behavior: calm || Math.abs($('studio').getBoundingClientRect().top) > innerHeight * 2 ? 'instant' : 'smooth' });
 function start(d) { D = { ...D, mode: 'words', ...d }; off = { x: 0, y: 0 }; tab = 'design'; tool.design = 'words'; $('said').textContent = ''; toStudio(); edit({}); if (D.mode === 'words') setTimeout(pour, calm ? 0 : 900) }
 
 document.addEventListener('input', e => {
@@ -323,6 +324,8 @@ function unpack() {
     if (typeof t === 'string' && t.length <= 26 && FONTS[font] && SHAPES.includes(shape) && COLORS[color] && EDGES.includes(edge) && FINISH.includes(finish) && size >= 12 && size <= 48) return { mode: 'words', t, font, shape, color, edge, finish, size: +size, led: !!led };
   } catch { } return null;
 }
+const post = async f => { const a = await fetch(`https://formspree.io/f/${QUOTE.form}`, { method: 'POST', body: f, headers: { Accept: 'application/json' } }); if (!a.ok) throw Error(a.status) };
+const copyOut = (t, done) => { try { navigator.clipboard.writeText(t).then(() => done(true), () => done(false)) } catch { done(false) } };
 $('quote').addEventListener('submit', async e => {
   e.preventDefault(); const b = $('send'), say = (t, good) => { $('note').textContent = t; $('note').classList.toggle('good', !!good); $('note').scrollIntoView({ block: 'nearest' }) };
   if (framed) return say('This is a preview, so nothing was sent. On the live site, this goes to his email.');
@@ -333,8 +336,7 @@ $('quote').addEventListener('submit', async e => {
   b.disabled = true; b.textContent = 'Sending…'; say('');
   try {
     if (QUOTE.uploads) { try { f.append('design', await png()) } catch { } if (isPic && pic.file.size < 20e6) f.append('picture', pic.file) }
-    const a = await fetch(`https://formspree.io/f/${QUOTE.form}`, { method: 'POST', body: f, headers: { Accept: 'application/json' } });
-    if (!a.ok) throw 0; say(isPic && !QUOTE.uploads ? 'Sent. One more step: tap DM below and attach your picture.' : "Sent. You'll get a price back by email.", 1); navigator.vibrate?.(14);
+    await post(f); say(isPic && !QUOTE.uploads ? 'Sent. One more step: tap DM below and attach your picture.' : "Sent. You'll get a price back by email.", 1); navigator.vibrate?.(14);
   } catch { say("That didn't send. Try again, or tap DM below and your design comes with it.") }
   b.disabled = false; b.textContent = 'Get my quote';
 });
@@ -372,15 +374,39 @@ $('clear').addEventListener('click', () => { mine = []; keep(); shelf() });
 
 /* ---------- Gallery and ideas ---------- */
 // Each piece hangs in 3D: a stack of slices makes the thickness, and a sheen slides over the face as it turns
-const phone = matchMedia('(max-width:760px)').matches, dir = phone ? 'img/phone/' : 'img/', cuts = phone ? 5 : 9;
+const dir = phone ? 'img/phone/' : 'img/', cuts = phone ? 5 : 9;
 const slab = (f, alt) => `<span class="spin" data-m="${dir + f}"><i class="cast"><i></i></i>${Array.from({ length: cuts }, (_, n) => `<i class="side" style="transform:translateZ(${-22 + n * 20.8 / (cuts - 1)}px)"></i>`).join('')}<img src="${dir + f}" alt="${esc(alt)}" loading="lazy" decoding="async"><i class="sheen"></i></span>`;
-$('hang').innerHTML = WORK.map((w, i) => `<li${w.glow ? ' class="glows"' : ''} style="--r:${w.r};--e:${w.edge};--k:${w.glow || '#000'}"><button type="button" class="obj" data-i="${i}" aria-label="Make one like ${esc(w.t)}">${slab(w.f, w.a)}</button><div><h3>${esc(w.t)}</h3><p>${esc(w.d)}</p><button type="button" class="btn" data-i="${i}">Make one like this</button></div></li>`).join('');
+$('hang').innerHTML = WORK.map((w, i) => `<li${w.glow ? ' class="glows"' : ''} style="--r:${w.r};--e:${w.edge};--k:${w.glow || '#000'}"><button type="button" class="obj" data-i="${i}" aria-label="${w.ask ? 'Get a quote for one' : 'Make one'} like ${esc(w.t)}">${slab(w.f, w.a)}</button><div><h3>${esc(w.t)}</h3><p>${esc(w.d)}</p><button type="button" class="btn" data-i="${i}">${w.ask ? phone ? 'I want one' : 'I want one like this' : phone ? 'Make mine' : 'Make one like this'}</button></div></li>`).join('');
+$('hang').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) { const w = WORK[b.dataset.i]; w.ask ? want(w) : start(w.make) } });
+
+/* ---------- "I want one like this": a quote for a finished piece, nothing to design ---------- */
+let wanted = null;
+opts('w-size', ['24 in', '36 in', '48 in', 'Not sure'], 'wsize');
+function want(w) {
+  wanted = w; $('w-img').src = dir + w.f; $('w-img').alt = w.a; $('w-t').textContent = w.t; $('w-note').value = ''; $('w-note').placeholder = w.ask; $('w-said').textContent = ''; $('w-said').classList.remove('good');
+  $('wsize-36in').checked = true; if ($('w-send')) { $('w-send').hidden = false; $('w-name').value = $('q-name').value; $('w-email').value = $('q-email').value } // these are gone when the form is off
+  $('want').showModal(); $('w-t').focus();
+}
+const wantRows = () => [['Piece', `One like "${wanted.t}"`], ['Size', document.querySelector('[name=wsize]:checked').value], ['Changes', val('w-note') || 'none, as shown']];
+const wantText = () => ['Hi! I saw this on your site and I want one like it.', '', ...wantRows().map(([k, v]) => `${k}: ${v}`), '', "What's the price and the deposit?"].join('\n');
+$('want').addEventListener('submit', async e => {
+  e.preventDefault(); const b = $('w-send'), say = (t, good) => { $('w-said').textContent = t; $('w-said').classList.toggle('good', !!good) };
+  if (framed) return say('This is a preview, so nothing was sent. On the live site, this goes to his email.');
+  if (!QUOTE.form) return $('w-dm').click();
+  const f = new FormData(); f.append('name', val('w-name')); f.append('email', val('w-email')); wantRows().forEach(r => f.append(...r)); f.append('See it', new URL(`img/${wanted.f}`, location.href.split('#')[0]).href); f.append('_subject', `Quote request: one like ${wanted.t}`); f.append('_gotcha', $('w-trap').value);
+  $('q-name').value = val('w-name'); $('q-email').value = val('w-email'); b.disabled = true; b.textContent = 'Sending…'; say('');
+  try { await post(f); b.hidden = true; say("Sent. You'll get a price back by email.", 1); navigator.vibrate?.(14) } catch { say("That didn't send. Try again, or tap DM below.") }
+  b.disabled = false; b.textContent = 'Get my quote';
+});
+$('w-dm').addEventListener('click', () => copyOut(wantText(), ok => $('w-said').textContent = ok ? 'Copied. Paste it in the chat.' : `Send this in the chat: ${wantRows().map(r => r[1]).join(', ')}`));
+$('w-own').addEventListener('click', () => { $('want').close(); start(wanted.make) });
+$('w-x').addEventListener('click', () => $('want').close()); $('want').addEventListener('click', e => { if (e.target === $('want')) $('want').close() });
+if (!framed && !QUOTE.form) { ['w-name', 'w-email', 'w-send'].forEach(i => $(i).remove()); $('w-dm').className = 'btn' }
 $('line-l').innerHTML = LINEUP.map((d, i) => `<li style="--r:${d.r};--e:${d.e};--k:#000"><button type="button" class="obj" data-i="${i}" aria-label="Make one like ${d.n}">${slab(d.f, d.n)}<b>${d.n}</b></button></li>`).join('');
 $('line-l').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { const d = LINEUP[b.dataset.i]; start({ mode: 'pic', shape: 'Cut to shape', color: d.c, edge: d.n === 'Cherry blossom' ? 'Black' : 'White', size: 24 }) } });
 { // the 3D sides wait until a piece is about to come on screen
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); const p = e.target; p.style.setProperty('--m', `url(${p.dataset.m})`); p.classList.add('in') } }), { rootMargin: '500px' }); all('.spin').forEach(p => io.observe(p));
 }
-all('[data-slide]').forEach(b => b.addEventListener('click', () => { const u = $(b.dataset.slide); u.scrollBy({ left: +b.dataset.by * u.firstElementChild.offsetWidth, behavior: calm ? 'auto' : 'smooth' }) }));
 {
   let gx = 0, gy = 0; // tilting an Android phone turns the pieces
   if (phone && !calm && self.DeviceOrientationEvent && !DeviceOrientationEvent.requestPermission) addEventListener('deviceorientation', e => { const c = v => Math.max(-22, Math.min(22, v || 0)); gx = c(e.gamma) * .8; gy = c((e.beta || 45) - 45) * .5 }, { passive: true });
@@ -390,8 +416,8 @@ all('[data-slide]').forEach(b => b.addEventListener('click', () => { const u = $
   if (!calm) { all('#hang>li,#line-l>li').forEach(li => io.observe(li)); addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX; my = e.clientY } }, { passive: true }); addEventListener('scroll', () => mx = -1, { passive: true }) }
 }
 all('[data-go]').forEach(b => b.addEventListener('click', () => { if (b.dataset.go === 'order' && touched && ready()) { if (poured < 1) { toStudio(); setTimeout(pour, 600) } else { tab = 'order'; sync(); toStudio() } } else { toStudio(); goTab('design') } }));
-{ let past = false, end = false; const bar = () => $('bar').classList.toggle('up', past && !end);
-  new IntersectionObserver(([e]) => { past = !e.isIntersecting && e.boundingClientRect.top < 0; bar() }, { threshold: .12 }).observe($('studio')); new IntersectionObserver(([e]) => { end = e.isIntersecting; bar() }).observe($('turn')) }
+{ // the order bar: up whenever the opening, the studio and the last screen are all out of view
+  const seen = { top: true, studio: false, turn: false }, io = new IntersectionObserver(es => { es.forEach(e => seen[e.target.id] = e.isIntersecting); $('bar').classList.toggle('up', !seen.top && !seen.studio && !seen.turn) }, { threshold: .12 }); for (const k in seen) io.observe($(k)) }
 const sizer = new ResizeObserver(() => geo && look(0)); sizer.observe($('scene')); sizer.observe($('panel'));
 
 /* ---------- The opening: living resin that says what you type ---------- */

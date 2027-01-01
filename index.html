@@ -154,20 +154,19 @@ main section{padding-block:clamp(44px,6vw,84px)}.head{display:flex;flex-wrap:wra
 .cast{transform:translateZ(-70px) translate(3%,9%);filter:blur(20px);opacity:.8}.cast i{position:absolute;inset:0;background:var(--k);-webkit-mask:var(--m) 0 0/100% 100%;mask:var(--m) 0 0/100% 100%}#hang li>div{text-shadow:0 0 4px #000,0 2px 18px #000,0 0 40px #000}#hang .btn{text-shadow:none}.sheen{transform:translateZ(2.4px);background:linear-gradient(112deg,#fff0 38%,#fff9 46%,#fff3 50%,#fffa 53%,#fff0 60%) var(--g,40%) 0/320% 100%;mix-blend-mode:screen;opacity:.75}
 .glows .cast{transform:translateZ(-40px) scale(1.12);filter:blur(34px);opacity:.95}
 #hang h3{font:400 clamp(26px,3.3vw,44px)/1.04 Heavy,Impact,sans-serif;margin:0}#hang p{margin:12px 0 20px;font-size:19px;color:var(--soft)}#hang .btn{display:inline-flex;background:#f1ebe2}#hang .btn:hover{background:var(--c)}
-.slide{display:none}
-/* Phones: swipe through the pieces */
-@media(max-width:760px){#hang,#line-l{display:flex!important;flex-wrap:nowrap!important;justify-content:flex-start!important;gap:0!important;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:-16px;padding:44px 7vw 20px!important;align-items:stretch!important}
-#hang li,#hang li:nth-child(even){flex:0 0 86vw;scroll-snap-align:center;display:flex;flex-direction:column;justify-content:flex-end;gap:34px;text-align:center}#hang li>.obj{order:0!important;margin-block:auto}.spin{width:min(90%,calc(40svh*var(--r)))}#hang p{margin:10px auto 16px;font-size:18px;max-width:30ch}
-.slide{display:flex;justify-content:center;gap:10px;margin:6px 0 64px}.slide button{width:56px;height:48px;border:2px solid #cfc5b8;border-radius:3px;background:#0c0a09;color:#f1ebe2;font-size:22px;line-height:1}}
+/* Phones: every piece shows full width, one after another, nothing hidden */
+@media(max-width:760px){#top{height:92svh}#show{padding-block:34px 40px}#show .word,#end .word{height:min(38svh,300px)}
+#hang{gap:52px;padding-block:6px 30px}#hang li,#hang li:nth-child(even){grid-template-columns:minmax(0,1fr);gap:26px}#hang li:nth-child(even) .obj{order:0}.spin{width:min(100%,calc(50svh*var(--r)))}
+#hang li>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:center}#hang h3{font-size:25px}#hang p{grid-row:2;margin:0;font-size:16px;line-height:1.35}#hang .btn{grid-row:1/3;grid-column:2;min-height:50px;padding:8px 16px;font-size:16px}}
 </style>
-<div id="show" data-live data-dim="1"><section id="work"><div class="w"><h2 class="word" id="w-work">The work</h2><ul id="hang" tabindex="0" aria-label="Pieces he has made"></ul><div class="slide"><button type="button" data-slide="hang" data-by="-1" aria-label="Previous piece">‹</button><button type="button" data-slide="hang" data-by="1" aria-label="Next piece">›</button></div></div></section>
+<div id="show" data-live data-dim="1"><section id="work"><div class="w"><h2 class="word" id="w-work">The work</h2><ul id="hang"></ul></div></section>
 
 <style>
 .mid{width:fit-content;margin:0 auto 34px;padding:10px 20px;background:#0c0a09;text-align:center;font-size:18px;color:var(--soft)}#line-l{display:flex;flex-wrap:wrap;justify-content:center;align-items:end;gap:clamp(44px,8vh,90px) clamp(16px,3.5vw,54px);padding-block:10px 50px}#line-l li{flex:0 1 calc(33.33% - 40px);max-width:350px}#line-l .spin{width:min(100%,calc(400px*var(--r)))}
 #line-l b{display:block;margin-top:28px;font:400 clamp(18px,1.9vw,25px)/1.1 Heavy,Impact,sans-serif;color:#f1ebe2;text-shadow:0 0 4px #000,0 2px 16px #000}#l-go{margin:0 auto;width:fit-content;background:#f1ebe2}
-@media(max-width:760px){#line-l li{flex:0 0 74vw!important;max-width:none!important;scroll-snap-align:center;display:flex;align-items:flex-end}#line-l{padding-inline:13vw!important}#line-l .spin{width:min(84%,calc(42svh*var(--r)))!important}#line-l~.slide{margin-bottom:30px}}
+@media(max-width:760px){#line-l{gap:36px 14px;padding-block:0 34px}#line-l li{flex:0 0 calc(50% - 7px);max-width:none}#line-l .spin{width:min(100%,calc(260px*var(--r)))}#line-l b{margin-top:18px;font-size:17px}.mid{margin-bottom:20px;font-size:16px}}
 </style>
-<section id="line"><div class="w"><h2 class="word" id="w-line">The lineup</h2><ul id="line-l" tabindex="0" aria-label="The lineup"></ul><div class="slide"><button type="button" data-slide="line-l" data-by="-1" aria-label="Previous piece">‹</button><button type="button" data-slide="line-l" data-by="1" aria-label="Next piece">›</button></div><p class="mid">Six pieces, and no two alike. Pieces like these start at $60.</p><button class="btn" type="button" id="l-go" data-go="design">Design your own</button></div></section></div>
+<section id="line"><div class="w"><h2 class="word" id="w-line">The lineup</h2><ul id="line-l"></ul><p class="mid">Six pieces, and no two alike. Pieces like these start at $60.</p><button class="btn" type="button" id="l-go" data-go="design">Design your own</button></div></section></div>
 
 <style>
 #end{background:#14110f;padding-block:60px 30px;color:#f1ebe2}#how{background:var(--wall);padding-block:190px clamp(60px,9vw,120px)!important}
@@ -181,6 +180,24 @@ main section{padding-block:clamp(44px,6vw,84px)}.head{display:flex;flex-wrap:wra
 <div id="end" data-live data-dim="1"><section id="first"><div class="w"><h2 class="word" id="w-first">Arizona did it first</h2><p class="slab">Look at a canyon wall. Color folded into color, layer over layer, then set hard for good. That's a pour. This is the same idea at a size that fits over your couch.</p></div></section>
 <section id="turn"><div class="w"><h2 class="word" id="w-turn">Your turn</h2><div class="slab cta"><p id="t-p"></p><button class="btn" type="button" id="t-go" data-go="order">Start designing</button></div></div></section></div>
 </main>
+
+<style>
+dialog{border:1px solid #645b52;border-radius:3px;padding:0;background:#0c0a09;color:#f1ebe2;--ink:#f1ebe2;--card:#0c0a09;--line:#645b52;--well:#201b18;--soft:#bdb3a7;width:min(900px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain}dialog::backdrop{background:#000c}
+#want form{display:grid;grid-template-columns:1.1fr 1fr}#want .see{display:grid;place-items:center;padding:34px;background:radial-gradient(circle,#8a3a1c,#2a110a 75%)}#w-img{display:block;max-width:100%;max-height:min(46vh,420px);filter:drop-shadow(0 18px 22px #000a)}
+#want .ask{display:grid;gap:12px;align-content:center;padding:24px}#want h2{font-size:28px;outline:0}#w-trap{position:absolute;left:-9999px}#w-said:empty{display:none}#w-said{padding:10px 12px;background:var(--well);font-weight:800}#w-said.good{background:#1d6b3c;color:#fff}#want .pick{flex-wrap:nowrap;gap:6px}#want .pick label{flex:1}#want .pick span{padding:0 6px;white-space:nowrap}
+#w-x{position:absolute;z-index:1;top:8px;right:8px;width:44px;height:44px;border:0;border-radius:3px;background:#0c0a09;font-size:26px;line-height:1}#w-own{min-height:44px;border:0;background:none;text-decoration:underline;font-weight:700}#want input[type=text],#want input[type=email]{font-size:16px}
+@media(max-width:760px){dialog{width:100vw;max-width:100vw;margin:auto 0 0;max-height:94dvh;border-width:1px 0 0}#want form{grid-template-columns:minmax(0,1fr)}#want .see{padding:22px}#w-img{max-height:24svh}#want .ask{padding:16px 16px calc(16px + env(safe-area-inset-bottom));gap:10px}#want h2{font-size:24px}}
+</style>
+<dialog id="want" aria-labelledby="w-t"><button type="button" id="w-x" aria-label="Close">×</button><form><div class="see"><img id="w-img" alt=""></div><div class="ask">
+<div><span class="lab">You want one like</span><h2 id="w-t" tabindex="-1"></h2></div>
+<fieldset><legend>About how big?</legend><div class="pick" id="w-size"></div></fieldset>
+<div><label class="lab" for="w-note">Anything you'd change?</label><input type="text" id="w-note" maxlength="200" autocomplete="off"></div>
+<input type="text" id="w-name" placeholder="Your name" aria-label="Your name" autocomplete="name" required><input type="email" id="w-email" placeholder="Email for your quote" aria-label="Email for your quote" autocomplete="email" required>
+<input type="text" id="w-trap" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button class="btn" type="submit" id="w-send">Get my quote</button><div id="w-said" role="status"></div>
+<a class="btn alt" id="w-dm" href="https://ig.me/m/azepoxyart" target="_blank" rel="noopener">DM him about it</a>
+<button type="button" id="w-own">Design my own instead</button>
+</div></form></dialog>
 
 <style>
 footer{position:relative;z-index:3;background:#0c0a09;color:#fff;padding:30px 0 110px}footer .w{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:center}footer b{font:400 19px/1.2 Heavy,Impact,sans-serif;margin-right:auto}footer a{min-height:44px;display:flex;align-items:center}
