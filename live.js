@@ -152,9 +152,9 @@ function sheet(c, regions, words, first) {
     const Q = regions.map(e => [e, e.getBoundingClientRect()]).filter(([, b]) => b.bottom > -190 && b.top < H).slice(0, 2).map(([e, b]) => [b.top, b.bottom, Math.min(1, Math.max(.22, .25 + (H - b.bottom) / (H * .6))), e.dataset.dim ? +e.dataset.dim : 0]);
     if (Q[1] && Math.abs(Q[0][1] - Q[1][0]) < 3) Q[0][1] += 500; // two stretches that touch flow together
     if (!Q.length) { g.bindFramebuffer(g.FRAMEBUFFER, null); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); return false }
-    let best = 1e9; for (const w of words) { const b = rectOf(w), d = Math.abs(b[1] + b[3] / 2 - H / 2); if (d < best) { best = d; cur = w; cur.r = b } }
-    ready(cur, cur.r); const r = cur.r, seen = r[1] < H && r[1] + r[3] > 0;
-    if (cur.cycle) cur.m = calm ? 1 : Math.min(1, cur.m + dt / .95); else { const goal = calm ? 1 : Math.min(1, Math.max(0, (H * .98 - r[1]) / (H * .5))); cur.m += (goal - cur.m) * .12 }
+    let best = 1e9; for (const w of words) { const b = rectOf(w), d = w.quiet ? H * .62 : Math.abs(b[1] + b[3] / 2 - H / 2); if (d < best) { best = d; cur = w; cur.r = b } }
+    ready(cur, cur.r); const r = cur.r, seen = !cur.quiet && r[1] < H && r[1] + r[3] > 0; // quiet: sets the colors when no words are near
+    if (cur.cycle) cur.m = calm ? 1 : Math.min(1, cur.m + dt / .95); else { const goal = calm ? 1 : Math.min(1, Math.max(0, (H * .98 - r[1]) / (H * (small ? .2 : .5)))); cur.m += (goal - cur.m) * .12 }
     const m = cur.m, e = m < .5 ? 4 * m ** 3 : 1 - (2 - 2 * m) ** 3 / 2, to = SKY[cur.sky()].flatMap(hex); pal = pal.map((v, i) => v + (to[i] - v) * (calm ? 1 : .035)); sy += (scrollY - sy) * (calm ? 1 : .25);
     if (stir && !calm) {
       if (now - P.at > 2600) { const a = t * .5; P.x = .5 + .36 * Math.sin(a * 1.3); P.y = .58 + .22 * Math.sin(a * 2.1 + 1); P.dx = Math.cos(a * 1.3) * .03; P.dy = Math.cos(a * 2.1 + 1) * .03 } // it stirs itself when left alone

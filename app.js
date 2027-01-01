@@ -436,27 +436,19 @@ all('[data-go]').forEach(b => b.addEventListener('click', () => { if (b.dataset.
   const seen = { top: true, studio: false, turn: false }, io = new IntersectionObserver(es => { es.forEach(e => seen[e.target.id] = e.isIntersecting); $('bar').classList.toggle('up', !seen.top && !seen.studio && !seen.turn) }, { threshold: .12 }); for (const k in seen) io.observe($(k)) }
 const sizer = new ResizeObserver(() => geo && look(0)); sizer.observe($('scene')); sizer.observe($('panel'));
 
-/* ---------- The opening: living resin that says what you type ---------- */
-const clock = () => { const d = new Date(), o = { timeZone: 'America/Phoenix' }; $('now').textContent = d.toLocaleTimeString('en-US', { ...o, hour: 'numeric', minute: '2-digit' }); return +d.toLocaleString('en-US', { ...o, hour: 'numeric', hourCycle: 'h23' }) };
-const hr = clock(), sky = hr < 5 || hr >= 19 ? 'Night' : hr < 9 ? 'Dawn' : hr < 16 ? 'Midday' : 'Sunset'; setInterval(clock, 20000);
-// The day keeps moving as you scroll: each stretch of resin is the next part of an Arizona day
-const DAY = ['Dawn', 'Midday', 'Sunset', 'Night']; let now0 = sky, saying = 'AZ Epoxy Art';
+/* ---------- The living resin ---------- */
+// The resin runs through an Arizona day as you scroll. It starts in the hero's teal and copper
+const DAY = ['Dawn', 'Midday', 'Sunset', 'Night'], now0 = 'Night';
 const later = n => () => DAY[(DAY.indexOf(now0) + n) % 4];
-const headBox = () => { const b = $('top').getBoundingClientRect(), w = b.width, h = b.height, wide = w > 900, t = wide ? 76 : 70, bt = $('hello').offsetHeight + (wide ? 44 : 30); return [wide ? w * .04 : 6, b.top + t, wide ? w * .92 : w - 12, Math.max(180, h - t - bt)] };
-const brand = a => saying === 'AZ Epoxy Art' ? a > 1.5 ? ['AZ', 'EPOXY ART'] : ['AZ', 'EPOXY', 'ART'] : null;
 const mineNow = () => touched && D.mode === 'words' && ready() ? D.t : 'Your turn';
 let live = null;
 try {
   live = LIVE.sheet($('resin'), all('[data-live]'), [
-    { el: $('top'), box: headBox, text: () => saying, lines: a => brand(a), sky: () => now0, cycle: 1 },
+    { el: $('band'), text: () => 'AZ', sky: () => now0, quiet: 1 },
     { el: $('w-work'), text: () => 'The work', sky: later(1) }, { el: $('w-line'), text: () => 'The lineup', sky: later(1) },
     { el: $('w-first'), text: () => 'Arizona did it first', sky: later(2) }, { el: $('w-turn'), text: mineNow, sky: later(3) }], () => document.body.classList.add('live'))
 } catch (e) { console.warn('Living resin unavailable', e) }
 if (!live) document.body.classList.add('nogl');
-opts('o-sky', Object.keys(LIVE.SKY), 'sky'); $('sky-' + sky).checked = true; $('o-sky').addEventListener('change', e => { now0 = e.target.value; live?.go() });
-const SAY = ['AZ Epoxy Art', 'Your name', 'AZ Epoxy Art', 'Your shop', 'AZ Epoxy Art', 'Your crew']; let si = 0;
-if (!calm) setInterval(() => { if (!$('say1').value.trim() && scrollY < innerHeight * .6 && !document.hidden) { saying = SAY[si = (si + 1) % SAY.length]; live?.go() } }, 4600);
-let st = 0; $('say1').addEventListener('input', () => { clearTimeout(st); st = setTimeout(() => { saying = $('say1').value.trim() || 'AZ Epoxy Art'; live?.go() }, 160) });
 $('hello').addEventListener('submit', e => { e.preventDefault(); const t = $('say1').value.trim(); $('say1').blur(); if (t) { D = { ...D, mode: 'words', t }; off = { x: 0, y: 0 }; tab = 'design'; $('said').textContent = ''; edit({}); toStudio(); setTimeout(pour, calm ? 0 : 1300) } else { toStudio(); goTab('design') } });
 /* ---------- Start ---------- */
 const hot = self.claude?.hot, QF = ['q-name', 'q-email', 'q-other', 'city', 'when', 'more'];
