@@ -1,5 +1,11 @@
 // AZ Epoxy Art studio. Plain JavaScript, no build step.
-// Everything a visitor designs or uploads stays in their browser until they send it in a DM.
+// Everything a visitor designs or uploads stays in their browser until they send it.
+
+/* ===== QUOTE FORM: fill this in to turn it on =====
+   form:    the ID from Formspree. In https://formspree.io/f/abcdwxyz it is abcdwxyz
+   uploads: true only on a paid Formspree plan, which is what allows pictures in the email */
+const QUOTE = { form: '', uploads: false };
+
 {
 const IG = 'https://ig.me/m/azepoxyart';
 const $ = i => document.getElementById(i), all = (q, el = document) => [...el.querySelectorAll(q)];
@@ -21,10 +27,15 @@ document.head.insertAdjacentHTML('beforeend', `<style>${Object.values(FONTS).fil
 const DEF = 'Design your own'; // shown until someone types their own words
 const OLD = { Chunky: 'Heavy', Script: 'Lowrider', White: 'Obsidian', Chrome: 'Obsidian', Red: 'Ember', Orange: 'Canyon', Gold: 'Canyon', Green: 'Agave', Blue: 'Monsoon', Purple: 'Night bloom', Pink: 'Prickly pear' }; // names used before the redesign
 const FINISH = ['Poured', 'Solid'];
-// One still pour per color, shared by every drawing on the page
+// One still pour per color, shared by every drawing on the page. Each is made the first time it is needed
 const POUR = {}, slug = n => 'pour' + n.replace(/\W/g, '');
-for (const n in COLORS) { const u = LIVE.still(n, 720, 720, 2.3, n.length); if (u) POUR[n] = { u, p: `<pattern id="${slug(n)}" width="1100" height="1100" x="-130" y="-130" patternUnits="userSpaceOnUse"><image href="${u}" width="1100" height="1100"/></pattern>` } }
-document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${Object.values(POUR).map(p => p.p).join('')}</defs></svg>`);
+document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="pours"></defs></svg>');
+function pourOf(n) {
+  if (n in POUR) return POUR[n]; const u = LIVE.still(n, 720, 720, 2.3, n.length); if (!u) return POUR[n] = null;
+  POUR[n] = { u, p: `<pattern id="${slug(n)}" width="1100" height="1100" x="-130" y="-130" patternUnits="userSpaceOnUse"><image href="${u}" width="1100" height="1100"/></pattern>` };
+  $('pours').insertAdjacentHTML('beforeend', POUR[n].p); const b = $('color-' + n.replace(/\W/g, ''))?.nextElementSibling; if (b) b.style.background = `${COLORS[n][0]} url(${u}) 30% 40%/260%`; return POUR[n];
+}
+const idle = f => self.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 60);
 const SHAPES = ['Cut to shape', 'Round', 'Poster'], EDGES = ['White', 'Black'], ROOMS = ['Garage', 'Living room', 'Shop', 'Desk', 'My wall'];
 
 // cut: the piece lifted out of its photo. edge: the color of its sides
@@ -106,7 +117,7 @@ function lines(d) {
   });
 }
 function build(d, id) {
-  const [c, dk, gl = c] = COLORS[d.color], wet = d.finish !== 'Solid' && POUR[d.color], face = wet ? `url(#${slug(d.color)})` : d.color === 'Obsidian' ? `url(#${id}chr)` : c, black = d.edge === 'Black', edge = black ? '#000' : '#fff', side = black ? '#3a3a3a' : '#bdb8b2';
+  const [c, dk, gl = c] = COLORS[d.color], wet = d.finish !== 'Solid' && pourOf(d.color), face = wet ? `url(#${slug(d.color)})` : d.color === 'Obsidian' ? `url(#${id}chr)` : c, black = d.edge === 'Black', edge = black ? '#000' : '#fff', side = black ? '#3a3a3a' : '#bdb8b2';
   const U = n => `url(#${id}${n})`; let box, body, sil, clip = '';
   const im = (u, w, h, a = '') => `<image href="${u}" width="${w}" height="${h}" ${a}/>`;
   if (d.mode === 'pic' && pic) {
@@ -148,7 +159,9 @@ function card(d, id, glow = true) {
 
 /* ---------- The room. One inch is ten units; the floor is y = 0 ---------- */
 // Painted brick, drawn once: 8 x 2 1/4 inch bricks with mortar, 2 pixels per unit
-const BRICK = (() => {
+let bricked = false;
+function brick() {
+  if (bricked) return; bricked = true;
   const bw = 85, bh = 27, nx = 10, ny = 24, k = 2, c = canvas(bw * nx * k, bh * ny * k), g = c.getContext('2d'); let sd = 7; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647;
   g.fillStyle = '#6f6d6a'; g.fillRect(0, 0, c.width, c.height); g.scale(k, k);
   for (let y = 0; y < ny; y++) for (let x = -1; x <= nx; x++) {
@@ -158,8 +171,8 @@ const BRICK = (() => {
     for (let i = 0; i < 46; i++) { g.fillStyle = R() > .5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.1)'; g.fillRect(X + R() * (w - 5), Y + R() * (h - 2), 1 + R() * 5, .6 + R() * 1.4) }
     g.fillStyle = 'rgba(255,255,255,.26)'; g.fillRect(X, Y, w, 1.3); g.fillStyle = 'rgba(0,0,0,.42)'; g.fillRect(X, Y + h - 1.5, w, 1.8);
   }
-  return `<pattern id="brick" width="${bw * nx}" height="${bh * ny}" patternUnits="userSpaceOnUse"><image href="${c.toDataURL('image/jpeg', .86)}" width="${bw * nx}" height="${bh * ny}" preserveAspectRatio="none"/></pattern>`;
-})();
+  $('pours').insertAdjacentHTML('beforeend', `<pattern id="brick" width="${bw * nx}" height="${bh * ny}" patternUnits="userSpaceOnUse"><image href="${c.toDataURL('image/jpeg', .86)}" width="${bw * nx}" height="${bh * ny}" preserveAspectRatio="none"/></pattern>`);
+}
 const cactus = (x, s = 1) => `<g transform="translate(${x} 0) scale(${s})"><path d="M0-130V-520M0-250H-75V-380M0-310H75V-430" fill="none" stroke="#3f7d4e" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/><path d="M-12-150V-520M12-150V-520" stroke="#2f6340" stroke-width="5"/><path d="M-80-150H80L60 0H-60Z" fill="#c4633a"/><path d="M-90-165H90V-130H-90Z" fill="#a94f2b"/></g>`;
 const FURN = {
   Garage: `<g fill="#17181a"><circle cx="-250" cy="-24" r="24"/><circle cx="250" cy="-24" r="24"/></g><rect x="-300" y="-400" width="600" height="362" rx="6" fill="#7d1713"/>${[[-385, 44], [-333, 44], [-281, 60], [-213, 60], [-145, 96]].map(([y, h]) => `<rect x="-286" y="${y}" width="572" height="${h}" rx="3" fill="#951d18"/><rect x="-250" y="${y + 9}" width="500" height="8" rx="4" fill="#c9ced2"/>`).join('')}<rect x="-310" y="-414" width="620" height="18" rx="3" fill="#2a2c2f"/><path d="M-210-414v-70h120v70zM-180-484v-22h60v22" fill="#3a3e42"/><path d="M90-414v-54h34v-22h22v22h34v54z" fill="#b9bfc4"/>${[0, 1, 2].map(i => `<rect x="400" y="${-92 * (i + 1)}" width="270" height="90" rx="30" fill="#1b1c1e"/><path d="M${Array.from({ length: 12 }, (_, n) => `${420 + n * 21} ${-92 * (i + 1) + 12}l8 66`).join('M')}" stroke="#303235" stroke-width="5"/>`).join('')}`,
@@ -168,10 +181,11 @@ const FURN = {
   Desk: `<path d="M-300-290h22V0h-22zM278-290h22V0h-22z" fill="#2b2b2f"/><rect x="-330" y="-310" width="660" height="26" rx="6" fill="#d8b48a"/><path d="M-20-345h40v36h-40zM-60-318h120v9H-60z" fill="#1d1d20"/><rect x="-170" y="-500" width="340" height="165" rx="10" fill="#1d1d20"/><rect x="-158" y="-488" width="316" height="141" rx="4" fill="#47618c"/><path d="M-158-347l90-75 60 40 70-60 96 95z" fill="#f08a5d"/><path d="M215-310v-70h45v70z" fill="#efe9df"/><path d="M-70-230h140v110H-70zM-90-130H90v32H-90zM-9-98H9v66H-9zM-75-34H75v14H-75z" fill="#55505c"/>${cactus(470, .7)}`
 };
 function paint() {
+  brick();
   const p = build(D, 'm'), [x, y, w, h] = p.box, k = D.size * 10 / Math.max(w, h), px = off.x, py = -680 + off.y;
   geo = { k, x, y, w, h, px, py, W: w * k, H: h * k };
   const mine = D.room === 'My wall' && wall, R = Math.max(geo.W, geo.H) * 1.35;
-  $('scene').innerHTML = `<defs>${p.defs}${BRICK}<radialGradient id="hg"><stop stop-color="#fff"/><stop offset=".45" stop-color="#777"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="halo" maskUnits="userSpaceOnUse" x="${px - R}" y="${py - R}" width="${2 * R}" height="${2 * R}"><circle cx="${px}" cy="${py}" r="${R}" fill="url(#hg)"/></mask><clipPath id="lvl"><path id="lvlp"/></clipPath><radialGradient id="amb"><stop stop-color="${p.color}" stop-opacity=".5"/><stop offset=".55" stop-color="${p.color}" stop-opacity=".14"/><stop offset="1" stop-color="${p.color}" stop-opacity="0"/></radialGradient></defs>`
+  $('scene').innerHTML = `<defs>${p.defs}<radialGradient id="hg"><stop stop-color="#fff"/><stop offset=".45" stop-color="#777"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="halo" maskUnits="userSpaceOnUse" x="${px - R}" y="${py - R}" width="${2 * R}" height="${2 * R}"><circle cx="${px}" cy="${py}" r="${R}" fill="url(#hg)"/></mask><clipPath id="lvl"><path id="lvlp"/></clipPath><radialGradient id="amb"><stop stop-color="${p.color}" stop-opacity=".5"/><stop offset=".55" stop-color="${p.color}" stop-opacity=".14"/><stop offset="1" stop-color="${p.color}" stop-opacity="0"/></radialGradient></defs>`
     + `<rect class="wall" x="-9010" y="-9720" width="18020" height="9720" fill="url(#brick)"/>`
     + (mine ? `<image class="dim" href="${wall.url}" x="-650" y="${-650 - 650 * wall.r}" width="1300" height="${1300 * wall.r}"/>` : `<rect class="lit" x="-9010" y="-9720" width="18020" height="9720" fill="url(#brick)" mask="url(#halo)"/><g class="dim"><rect x="-60000" y="0" width="120000" height="60000" fill="#8d8a85"/><path d="M-60000 0H60000" stroke="#3d3b38" stroke-width="10"/></g>`)
     + `<circle class="lit tint" cx="${px}" cy="${py}" r="${R}" fill="url(#amb)"/>`
@@ -190,7 +204,7 @@ function level(q, t = 0) { // how far down the resin has run
 /* ---------- Camera: close on the piece, or back to see the room at true scale ---------- */
 let view = null, raf = 0;
 function target() {
-  const s = $('scene'), W = s.clientWidth || 800, H = s.clientHeight || 500, wide = innerWidth > 900, L = wide ? $('panel').getBoundingClientRect().right - s.getBoundingClientRect().left + 10 : 0, top = wide ? 74 : 12;
+  const s = $('scene'), W = s.clientWidth || 800, H = s.clientHeight || 500, wide = innerWidth > 900, L = wide ? $('panel').getBoundingClientRect().right - s.getBoundingClientRect().left + 10 : 0, top = wide ? 74 : Math.min(84, H * .2);
   const r = tab === 'wall' ? (D.room === 'My wall' && wall ? [0, -650, 1300, 1300 * wall.r] : [20, -470, 1180, 1080]) : [geo.px, geo.py, geo.W * 1.34, geo.H * 1.34];
   const fw = W - L, fh = H - top, k = Math.min(fw / r[2], fh / r[3]);
   return [r[0] - (L + fw / 2) / k, r[1] - (top + fh / 2) / k, W / k, H / k];
@@ -202,44 +216,58 @@ function look(ms = 700) {
 }
 
 /* ---------- Panel ---------- */
+// Lettering samples download as they scroll into view, not all at once
+let sample = 'Design'; const loaded = new Set();
+const fit = () => all('#o-font em').forEach((e, i) => { const f = Object.values(FONTS)[i]; if (!loaded.has(f[0])) return; if (e.textContent === sample && e.dataset.ok) return; cx.font = `${f[1]} 22px '${f[0]}'`; e.textContent = sample; e.dataset.ok = 1; e.style.cssText = `font-family:'${f[0]}';font-weight:${f[1]};font-size:${Math.max(9, Math.min(22, 22 * 98 / cx.measureText(sample).width))}px` });
+const need = async f => { if (loaded.has(f[0])) return; try { await document.fonts.load(`${f[1]} 100px ${f[0]}`); loaded.add(f[0]); fit() } catch { } };
 const opts = (id, list, key, draw) => { $(id).innerHTML = list.map(v => `<label><input type="radio" name="${key}" id="${key}-${v.replace(/\W/g, '')}" value="${v}"${key === 'color' ? ` aria-label="${v}"` : ''}><span${draw ? draw(v) : `>${v}`}</span></label>`).join('') };
 opts('o-shape', SHAPES, 'shape'); opts('o-edge', EDGES, 'edge'); opts('o-finish', FINISH, 'finish'); opts('o-room', ROOMS, 'room');
-opts('o-font', Object.keys(FONTS), 'font', v => ` title="${v}"><em style="font-family:'${FONTS[v][0]}';font-weight:${FONTS[v][1]}"></em><small>${v}</small>`);
-opts('o-color', Object.keys(COLORS), 'color', v => ` class="dot" title="${v}" style="background:${COLORS[v][0]}${POUR[v] ? ` url(${POUR[v].u}) 30% 40%/260%` : ''}">`);
-function message() {
-  const w = D.mode === 'words', v = i => $(i).value.trim();
-  return ["Hi! I designed this on your site and I want it made.", '', w ? `Words: ${D.t.trim()}` : "Picture: I'll send it here", w && `Lettering: ${D.font} (font: ${FONTS[D.font][3]})`, `Shape: ${D.shape}`, w && `Color: ${D.color} (${COLORS[D.color][3]}), ${D.finish === 'Solid' ? 'solid' : 'poured'}`, `Edge: ${D.edge}`, `Size: about ${D.size} in`, `Light behind it: ${D.led ? w ? 'yes' : D.color.toLowerCase() : 'no'}`, v('city') && `City: ${v('city')}`, v('more') && `Notes: ${v('more')}`, '', "What's the price and the deposit?"].filter(x => x === '' || x).join('\n').replace(/\n{3,}/g, '\n\n');
+opts('o-font', Object.keys(FONTS), 'font', v => ` title="${v}"><em></em><small>${v}</small>`);
+{ const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); need(FONTS[e.target.querySelector('input').value]) } }), { rootMargin: '120px' }); all('#o-font label').forEach(l => io.observe(l)) }
+opts('o-color', Object.keys(COLORS), 'color', v => ` class="dot" title="${v}" style="background:${COLORS[v][0]}">`);
+function rows() {
+  const w = D.mode === 'words';
+  return [w ? ['Words', D.t.trim()] : ['Picture', 'customer picture'], w && ['Lettering', `${D.font} (font: ${FONTS[D.font][3]})`], ['Shape', D.shape], w && ['Color', `${D.color} (${COLORS[D.color][3]}), ${D.finish === 'Solid' ? 'solid' : 'poured'}`], ['Edge', D.edge], ['Size', `about ${D.size} in`], ['Light behind it', D.led ? w ? 'yes' : D.color.toLowerCase() : 'no']].filter(Boolean);
 }
+const val = i => $(i).value.trim();
+const message = () => ['Hi! I designed this on your site and I want it made.', '', ...rows().map(([k, v]) => k === 'Picture' ? "Picture: I'll send it here" : `${k}: ${v}`), val('city') && `City: ${val('city')}`, val('when') && `Needed by: ${val('when')}`, val('more') && `Notes: ${val('more')}`, '', "What's the price and the deposit?"].filter(x => x === '' || x).join('\n').replace(/\n{3,}/g, '\n\n');
 const label = d => d.mode === 'pic' ? 'Your picture' : `“${d.t.trim() || DEF}”`;
+const TOOLS = { design: [['words', 'Words', () => D.mode === 'pic' ? 'Picture' : D.t === DEF ? 'Add yours' : D.t], ['font', 'Lettering', () => D.font], ['color', 'Color', () => D.color], ['shape', 'Shape', () => D.shape], ['edge', 'Edge', () => D.edge]], wall: [['room', 'Room', () => D.room], ['size', 'Size', () => `${D.size} in`], ['light', 'Light', () => D.led ? 'On' : 'Off']] };
+const tool = { design: 'words', wall: 'room' };
+function tools() {
+  const T = TOOLS[tab]; $('tools').hidden = !T; if (!T) return;
+  $('tools').innerHTML = T.filter(t => t[0] !== 'font' || D.mode === 'words').map(([k, n, f]) => `<button type="button" data-tool-go="${k}" aria-pressed="${tool[tab] === k}"><b>${n}</b><span>${esc(f())}</span></button>`).join('');
+  all('[data-tool]').forEach(e => e.classList.toggle('on', e.dataset.tool === tool[e.closest('[role=tabpanel]').id.slice(2)]));
+}
 function sync() {
   const w = D.mode === 'words';
   for (const k of ['mode', 'shape', 'edge', 'finish', 'room', 'font', 'color']) all(`[name=${k}]`).forEach(e => e.checked = e.value === D[k]);
-  { const t = D.t === DEF ? '' : D.t; if ($('words').value !== t) $('words').value = t; const show = (D.t.trim() || DEF).split(/\s+/)[0].slice(0, 9); all('#o-font em').forEach((e, i) => { if (e.textContent === show && e.dataset.ok) return; const f = Object.values(FONTS)[i]; cx.font = `${f[1]} 22px '${f[0]}'`; e.textContent = show; e.style.fontSize = `${Math.max(9, Math.min(22, 22 * 98 / cx.measureText(show).width))}px`; if (document.fonts.check(cx.font)) e.dataset.ok = 1 }) } $('size').value = D.size; $('led').checked = D.led; $('sz').textContent = `${D.size} in`;
-  $('w-words').hidden = !w; $('w-pic').hidden = w; $('g-font').hidden = !w; $('up').textContent = pic ? 'Change picture' : 'Choose a picture'; $('bgrow').hidden = !(pic?.cut && D.shape === 'Cut to shape'); $('l-color').textContent = `${w ? 'Color' : 'Light color'}: ${D.color}`; $('g-finish').hidden = !w || !POUR[D.color];
+  { const t = D.t === DEF ? '' : D.t; if ($('words').value !== t) $('words').value = t; const show = (D.t.trim() || DEF).split(/\s+/)[0].slice(0, 9); sample = show; fit() } $('size').value = D.size; $('led').checked = D.led; $('sz').textContent = `${D.size} in`;
+  $('w-words').hidden = !w; $('w-pic').hidden = w; $('g-font').hidden = !w; $('up').textContent = pic ? 'Change picture' : 'Choose a picture'; $('bgrow').hidden = !(pic?.cut && D.shape === 'Cut to shape'); $('l-color').textContent = `${w ? 'Color' : 'Light color'}: ${D.color}`; $('g-finish').hidden = !w || !pourOf(D.color);
   $('w-wall').hidden = D.room !== 'My wall'; $('upw').textContent = wall ? 'Change wall photo' : 'Add a photo of your wall';
   all('[role=tab]').forEach(b => { const on = b.dataset.tab === tab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('p-' + b.dataset.tab).hidden = !on });
-  const go = $('go'); go.hidden = tab === 'order'; go.disabled = false; go.textContent = poured >= 1 && touched && ready() ? 'Order this piece' : 'Pour the resin';
+  const go = $('go'); go.hidden = tab === 'order'; go.disabled = false; go.textContent = poured >= 1 && touched && ready() ? 'Get a quote' : 'Pour the resin';
   $('scene').classList.toggle('noled', !D.led); $('scene').classList.toggle('close', tab !== 'wall'); document.body.classList.toggle('night', night); $('light').setAttribute('aria-pressed', !night); $('lt').textContent = night ? 'Lights on' : 'Lights off';
   $('scene').setAttribute('aria-label', `${label(D)} as a ${D.color.toLowerCase()} resin piece, ${D.size} inches, on a wall`);
-  $('msg').textContent = touched && ready() ? message() : 'Start on the Design tab. Type a name or add a picture, and your message writes itself.'; $('dm').hidden = !(touched && ready()); $('b-name').textContent = label(D); $('t-go').textContent = touched && ready() ? 'Order this piece' : 'Start designing'; $('t-p').textContent = touched && ready() ? `${label(D)} is one message away from being real.` : 'Give it a name, a logo or a wild idea. It takes about a minute.'; $('b-info').textContent = `${D.shape}, ${D.size} in`;
+  $('msg').textContent = touched && ready() ? message() : 'Start on the Design tab. Type a name or add a picture, and your message writes itself.'; $('ask').hidden = !(touched && ready()); tools(); $('b-name').textContent = label(D); $('t-go').textContent = touched && ready() ? 'Get a quote' : 'Start designing'; $('t-p').textContent = touched && ready() ? `${label(D)} is one message away from being real.` : 'Give it a name, a logo or a wild idea. It takes about a minute.'; $('b-info').textContent = `${D.shape}, ${D.size} in`;
   $('note').textContent = '';
 }
-function edit(ch, flat = true) { Object.assign(D, ch); if (flat) { poured = 0; touched = true; cancelAnimationFrame(pr) } paint(); sync(); look(tab === 'wall' ? 0 : 250); if (tab === 'design') $('bar').classList.toggle('mine', touched && !!ready()) }
-// On phones the piece stays pinned on top, so bring each step up to just under it
-function rise() { if (innerWidth > 900) return; const gap = $('panel').getBoundingClientRect().top - $('scene').clientHeight - 10; if (gap < 0 || gap > 120) { const y = $('studio').offsetTop + $('say').offsetHeight + $('say').offsetTop + 4; scrollTo({ top: y, behavior: calm ? 'auto' : 'smooth' }) } }
+function edit(ch, flat = true) { Object.assign(D, ch); if (flat) { poured = 0; touched = true; cancelAnimationFrame(pr) } paint(); sync(); look(tab === 'wall' ? 0 : 250); if (D.mode === 'words' && !loaded.has(FONTS[D.font][0])) need(FONTS[D.font]).then(() => { paint(); look(150) }); if (tab === 'design') $('bar').classList.toggle('mine', touched && !!ready()) }
+// On phones the studio fills the screen, so line it up before each step
+function rise() { if (innerWidth <= 900 && Math.abs($('studio').getBoundingClientRect().top) > 30) toStudio() }
 function goTab(t) { tab = t; sync(); look(); rise() }
 let pr = 0;
 function pour() {
-  if (!ready()) { tab = 'design'; sync(); look(); $('err').textContent = D.mode === 'words' ? 'Type your words first, then pour it.' : 'Add a picture first, then pour it.'; if (D.mode === 'words') $('words').focus(); return } touched = true; tab = 'design'; sync(); look(300); $('go').disabled = true; $('go').textContent = 'Pouring…';
+  if (!ready()) { tab = 'design'; sync(); look(); $('err').textContent = D.mode === 'words' ? 'Type your words first, then pour it.' : 'Add a picture first, then pour it.'; tool.design = 'words'; tools(); if (D.mode === 'words') $('words').focus(); return } touched = true; tab = 'design'; sync(); look(300); $('go').disabled = true; $('go').textContent = 'Pouring…';
   const t0 = performance.now(), ms = calm ? 1 : 2100;
   const f = now => {
     const q = Math.min(1, Math.max(0, now - t0) / ms); poured = q; level(q, (now - t0) / 1000);
     if (q < 1) return pr = requestAnimationFrame(f);
-    save(); pr = setTimeout(() => { night = true; tab = 'wall'; sync(); look(1400); rise(); $('said').textContent = `${label(D)} is done. This is how ${D.size} inches looks on the wall.` }, calm ? 0 : 450);
+    save(); pr = setTimeout(() => { night = true; tab = 'wall'; sync(); look(1400); rise(); navigator.vibrate?.(14); $('said').textContent = `${label(D)} is done. This is how ${D.size} inches looks on the wall.` }, calm ? 0 : 450);
   }; pr = requestAnimationFrame(f);
 }
 const toStudio = () => $('studio').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
-function start(d) { D = { ...D, mode: 'words', ...d }; off = { x: 0, y: 0 }; tab = 'design'; $('said').textContent = ''; toStudio(); edit({}); if (D.mode === 'words') setTimeout(pour, calm ? 0 : 900) }
+function start(d) { D = { ...D, mode: 'words', ...d }; off = { x: 0, y: 0 }; tab = 'design'; tool.design = 'words'; $('said').textContent = ''; toStudio(); edit({}); if (D.mode === 'words') setTimeout(pour, calm ? 0 : 900) }
 
 document.addEventListener('input', e => {
   const t = e.target;
@@ -247,13 +275,13 @@ document.addEventListener('input', e => {
   else if (t.id === 'size') { D.size = +t.value; paint(); sync(); look(0) }
   else if (t.id === 'led') { D.led = t.checked; sync() }
   else if (t.id === 'bg') edit({});
-  else if (t.id === 'city' || t.id === 'more') sync();
+  else if (['city', 'when', 'more'].includes(t.id)) $('msg').textContent = message();
   else if (t.name === 'room') { off = { x: 0, y: 0 }; edit({ room: t.value }, false) }
   else if (['mode', 'shape', 'edge', 'finish', 'font', 'color'].includes(t.name)) edit({ [t.name]: t.value });
 });
 async function usePic(f) {
   if (!f) return; $('err').textContent = '';
-  try { const full = await open(f, 720); pic = { full, cut: cutout(full) }; $('bg').checked = true; tab = 'design'; edit({ mode: 'pic' }) } catch { $('err').textContent = "That file didn't open. Try a JPG or PNG." }
+  try { const full = await open(f, 720); pic = { full, cut: cutout(full), file: f }; $('bg').checked = true; tab = 'design'; edit({ mode: 'pic' }) } catch { $('err').textContent = "That file didn't open. Try a JPG or PNG." }
 }
 $('pic').addEventListener('change', e => { usePic(e.target.files[0]); e.target.value = '' });
 $('wallpic').addEventListener('change', async e => {
@@ -263,25 +291,52 @@ $('wallpic').addEventListener('change', async e => {
 addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); usePic(e.dataTransfer.files[0]) });
 all('[role=tab]').forEach((b, i, a) => { b.addEventListener('click', () => goTab(b.dataset.tab)); b.addEventListener('keydown', e => { const n = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (n) { const x = a[(i + n + a.length) % a.length]; x.focus(); goTab(x.dataset.tab) } }) });
 $('go').addEventListener('click', () => poured >= 1 && touched && ready() ? goTab('order') : pour());
+$('tools').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tool[tab] = b.dataset.toolGo; tools(); look(200) } });
 $('light').addEventListener('click', () => { night = !night; sync() });
 $('back').addEventListener('click', () => goTab('design'));
 
 // Shine follows the pointer; on the wall, drag moves the piece
-let drag = null, tick = 0; const pt = e => new DOMPoint(e.clientX, e.clientY).matrixTransform($('scene').getScreenCTM().inverse());
-$('scene').addEventListener('pointerdown', e => { if (tab !== 'wall' || !e.target.closest('#piece')) return; const p = pt(e); drag = { x: p.x - off.x, y: p.y - off.y }; $('scene').setPointerCapture(e.pointerId) });
+let drag = null, tick = 0, pinch = null; const touch = new Map(), gap = () => { const [a, b] = [...touch.values()]; return Math.hypot(a.x - b.x, a.y - b.y) }; const pt = e => new DOMPoint(e.clientX, e.clientY).matrixTransform($('scene').getScreenCTM().inverse());
+$('scene').addEventListener('pointerdown', e => { touch.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (touch.size === 2 && tab === 'wall') { drag = null; pinch = { d: gap(), s: D.size }; return } if (tab !== 'wall' || !e.target.closest('#piece')) return; const p = pt(e); drag = { x: p.x - off.x, y: p.y - off.y }; $('scene').setPointerCapture(e.pointerId) });
 $('scene').addEventListener('pointermove', e => {
+  if (touch.has(e.pointerId)) touch.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && touch.size === 2) { const n = Math.max(12, Math.min(48, Math.round(pinch.s * gap() / pinch.d / 2) * 2)); if (n !== D.size) { D.size = n; paint(); sync() } return }
   if (tick) return; tick = requestAnimationFrame(() => {
     tick = 0; const p = pt(e), c = (v, m) => Math.max(-m, Math.min(m, v));
     if (drag) { off = { x: c(p.x - drag.x, 560), y: c(p.y - drag.y, 420) }; return paint() }
     const g = geo, lx = (p.x - g.px) / g.k + g.x + g.w / 2, ly = (p.y - g.py) / g.k + g.y + g.h / 2; all('fePointLight', $('scene')).forEach(l => { l.setAttribute('x', lx); l.setAttribute('y', ly) });
   })
 });
-for (const n of ['pointerup', 'pointercancel']) $('scene').addEventListener(n, () => drag = null);
+for (const n of ['pointerup', 'pointercancel']) $('scene').addEventListener(n, e => { touch.delete(e.pointerId); drag = pinch = null });
 
 /* ---------- Order: one tap copies the message and opens the DM ---------- */
 $('dm').addEventListener('click', () => {
   const done = ok => $('note').textContent = ok ? `Copied. Paste it in the chat${D.mode === 'pic' ? ' and attach your picture' : ''}.` : 'Copy the message above, then paste it in the chat.';
   try { navigator.clipboard.writeText(message()).then(() => done(1), () => { getSelection().selectAllChildren($('msg')); done(0) }) } catch { done(0) }
+});
+/* ---------- Quote: emails the design through Formspree ---------- */
+// A link that reopens this exact design, so the maker can see it with one tap
+const pack = () => '#d=' + btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify([D.t.trim(), D.font, D.shape, D.color, D.edge, D.finish, D.size, D.led ? 1 : 0])))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+function unpack() {
+  try {
+    const a = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(3).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))), [t, font, shape, color, edge, finish, size, led] = a;
+    if (typeof t === 'string' && t.length <= 26 && FONTS[font] && SHAPES.includes(shape) && COLORS[color] && EDGES.includes(edge) && FINISH.includes(finish) && size >= 12 && size <= 48) return { mode: 'words', t, font, shape, color, edge, finish, size: +size, led: !!led };
+  } catch { } return null;
+}
+$('quote').addEventListener('submit', async e => {
+  e.preventDefault(); const b = $('send'), say = (t, good) => { $('note').textContent = t; $('note').classList.toggle('good', !!good); $('note').scrollIntoView({ block: 'nearest' }) };
+  if (framed) return say('This is a preview, so nothing was sent. On the live site, this goes to his email.');
+  const f = new FormData(), put = (k, v) => v && f.append(k, v), isPic = D.mode === 'pic';
+  put('name', val('q-name')); put('email', val('q-email')); put('Phone or Instagram', val('q-other')); put('City', val('city')); put('Needed by', val('when')); put('Notes', val('more'));
+  rows().forEach(([k, v]) => put(k, k === 'Picture' ? QUOTE.uploads ? 'attached' : 'customer will send it by DM' : v)); if (!isPic) put('See this design', location.origin + location.pathname + pack());
+  put('_subject', `Quote request: ${isPic ? 'custom picture' : D.t.trim()}, ${D.size} in`); put('_gotcha', $('q-trap').value);
+  b.disabled = true; b.textContent = 'Sending…'; say('');
+  try {
+    if (QUOTE.uploads) { try { f.append('design', await png()) } catch { } if (isPic && pic.file.size < 20e6) f.append('picture', pic.file) }
+    const a = await fetch(`https://formspree.io/f/${QUOTE.form}`, { method: 'POST', body: f, headers: { Accept: 'application/json' } });
+    if (!a.ok) throw 0; say(isPic && !QUOTE.uploads ? 'Sent. One more step: tap DM below and attach your picture.' : "Sent. You'll get a price back by email.", 1); navigator.vibrate?.(14);
+  } catch { say("That didn't send. Try again, or tap DM below and your design comes with it.") }
+  b.disabled = false; b.textContent = 'Get my quote';
 });
 const framed = (() => { try { return self !== top } catch { return true } })();
 async function png() {
@@ -293,6 +348,7 @@ async function png() {
   g.fillStyle = D.led ? '#131313' : '#cfccc6'; g.fillRect(0, 0, 1080, 1080); g.drawImage(i, 0, 0);
   return new File([await new Promise(r => c.toBlob(r, 'image/png'))], 'my-resin-piece.png', { type: 'image/png' });
 }
+$('quote').hidden = !framed && !QUOTE.form; if ($('quote').hidden) $('dm').className = 'btn';
 if (!framed) { // saving and sharing only work on the real site, not inside a preview frame
   $('pics').hidden = false;
   $('pics').addEventListener('click', async () => {
@@ -316,14 +372,21 @@ $('clear').addEventListener('click', () => { mine = []; keep(); shelf() });
 
 /* ---------- Gallery and ideas ---------- */
 // Each piece hangs in 3D: a stack of slices makes the thickness, and a sheen slides over the face as it turns
-const slab = (f, alt) => { const u = `url(img/${f})`, m = `-webkit-mask-image:${u};mask-image:${u};`; return `<span class="spin"><i class="cast"><i style="${m}"></i></i>${Array.from({ length: 9 }, (_, n) => `<i class="side" style="${m}transform:translateZ(${-22 + n * 2.6}px)"></i>`).join('')}<img src="img/${f}" alt="${esc(alt)}" loading="lazy"><i class="sheen" style="${m}"></i></span>` };
+const phone = matchMedia('(max-width:760px)').matches, dir = phone ? 'img/phone/' : 'img/', cuts = phone ? 5 : 9;
+const slab = (f, alt) => `<span class="spin" data-m="${dir + f}"><i class="cast"><i></i></i>${Array.from({ length: cuts }, (_, n) => `<i class="side" style="transform:translateZ(${-22 + n * 20.8 / (cuts - 1)}px)"></i>`).join('')}<img src="${dir + f}" alt="${esc(alt)}" loading="lazy" decoding="async"><i class="sheen"></i></span>`;
 $('hang').innerHTML = WORK.map((w, i) => `<li${w.glow ? ' class="glows"' : ''} style="--r:${w.r};--e:${w.edge};--k:${w.glow || '#000'}"><button type="button" class="obj" data-i="${i}" aria-label="Make one like ${esc(w.t)}">${slab(w.f, w.a)}</button><div><h3>${esc(w.t)}</h3><p>${esc(w.d)}</p><button type="button" class="btn" data-i="${i}">Make one like this</button></div></li>`).join('');
 $('line-l').innerHTML = LINEUP.map((d, i) => `<li style="--r:${d.r};--e:${d.e};--k:#000"><button type="button" class="obj" data-i="${i}" aria-label="Make one like ${d.n}">${slab(d.f, d.n)}<b>${d.n}</b></button></li>`).join('');
 $('line-l').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { const d = LINEUP[b.dataset.i]; start({ mode: 'pic', shape: 'Cut to shape', color: d.c, edge: d.n === 'Cherry blossom' ? 'Black' : 'White', size: 24 }) } });
+{ // the 3D sides wait until a piece is about to come on screen
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); const p = e.target; p.style.setProperty('--m', `url(${p.dataset.m})`); p.classList.add('in') } }), { rootMargin: '500px' }); all('.spin').forEach(p => io.observe(p));
+}
+all('[data-slide]').forEach(b => b.addEventListener('click', () => { const u = $(b.dataset.slide); u.scrollBy({ left: +b.dataset.by * u.firstElementChild.offsetWidth, behavior: calm ? 'auto' : 'smooth' }) }));
 {
+  let gx = 0, gy = 0; // tilting an Android phone turns the pieces
+  if (phone && !calm && self.DeviceOrientationEvent && !DeviceOrientationEvent.requestPermission) addEventListener('deviceorientation', e => { const c = v => Math.max(-22, Math.min(22, v || 0)); gx = c(e.gamma) * .8; gy = c((e.beta || 45) - 45) * .5 }, { passive: true });
   const near = new Set(), io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? near.add(e.target) : near.delete(e.target)); if (near.size && !run) turn(0) }, { rootMargin: '80px' }); let run = 0, mx = -1, my = -1;
   const put = (li, x, y) => { const s = li.querySelector('.spin'); li.X = (li.X || 0) + (x - (li.X || 0)) * .09; li.Y = (li.Y || 0) + (y - (li.Y || 0)) * .09; s.style.transform = `rotateX(${li.X}deg) rotateY(${li.Y}deg)`; s.style.setProperty('--g', `${50 - li.Y * 2.6 + li.X * 1.6}%`) };
-  const turn = now => { near.forEach(li => { const b = li.firstChild.getBoundingClientRect(), i = [...li.parentNode.children].indexOf(li), on = mx > b.left - 60 && mx < b.right + 60 && my > b.top - 60 && my < b.bottom + 60, off = (b.top + b.height / 2 - innerHeight / 2) / innerHeight; on ? put(li, -((my - b.top) / b.height - .5) * 26, ((mx - b.left) / b.width - .5) * 42) : put(li, off * 22 + Math.sin(now / 1900 + i) * 3, (i % 2 ? -1 : 1) * 21 * Math.cos(now / 2600 + i * 1.3) + off * (i % 2 ? 16 : -16)) }); run = near.size ? requestAnimationFrame(turn) : 0 };
+  const turn = now => { near.forEach(li => { const b = li.firstChild.getBoundingClientRect(), i = [...li.parentNode.children].indexOf(li), on = mx > b.left - 60 && mx < b.right + 60 && my > b.top - 60 && my < b.bottom + 60, off = (b.top + b.height / 2 - innerHeight / 2) / innerHeight; on ? put(li, -((my - b.top) / b.height - .5) * 26, ((mx - b.left) / b.width - .5) * 42) : put(li, off * 22 - gy + Math.sin(now / 1900 + i) * 3, gx + (i % 2 ? -1 : 1) * 21 * Math.cos(now / 2600 + i * 1.3) + off * (i % 2 ? 16 : -16)) }); run = near.size ? requestAnimationFrame(turn) : 0 };
   if (!calm) { all('#hang>li,#line-l>li').forEach(li => io.observe(li)); addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX; my = e.clientY } }, { passive: true }); addEventListener('scroll', () => mx = -1, { passive: true }) }
 }
 all('[data-go]').forEach(b => b.addEventListener('click', () => { if (b.dataset.go === 'order' && touched && ready()) { if (poured < 1) { toStudio(); setTimeout(pour, 600) } else { tab = 'order'; sync(); toStudio() } } else { toStudio(); goTab('design') } }));
@@ -345,7 +408,7 @@ try {
   live = LIVE.sheet($('resin'), all('[data-live]'), [
     { el: $('top'), box: headBox, text: () => saying, lines: a => brand(a), sky: () => now0, cycle: 1 },
     { el: $('w-work'), text: () => 'The work', sky: later(1) }, { el: $('w-line'), text: () => 'The lineup', sky: later(1) },
-    { el: $('w-first'), text: () => 'Arizona did it first', sky: later(2) }, { el: $('w-turn'), text: mineNow, sky: later(3) }])
+    { el: $('w-first'), text: () => 'Arizona did it first', sky: later(2) }, { el: $('w-turn'), text: mineNow, sky: later(3) }], () => document.body.classList.add('live'))
 } catch (e) { console.warn('Living resin unavailable', e) }
 if (!live) document.body.classList.add('nogl');
 opts('o-sky', Object.keys(LIVE.SKY), 'sky'); $('sky-' + sky).checked = true; $('o-sky').addEventListener('change', e => { now0 = e.target.value; live?.go() });
@@ -354,13 +417,16 @@ if (!calm) setInterval(() => { if (!$('say1').value.trim() && scrollY < innerHei
 let st = 0; $('say1').addEventListener('input', () => { clearTimeout(st); st = setTimeout(() => { saying = $('say1').value.trim() || 'AZ Epoxy Art'; live?.go() }, 160) });
 $('hello').addEventListener('submit', e => { e.preventDefault(); const t = $('say1').value.trim(); $('say1').blur(); if (t) { D = { ...D, mode: 'words', t }; off = { x: 0, y: 0 }; tab = 'design'; $('said').textContent = ''; edit({}); toStudio(); setTimeout(pour, calm ? 0 : 1300) } else { toStudio(); goTab('design') } });
 /* ---------- Start ---------- */
-const hot = self.claude?.hot;
-hot?.snapshot?.(() => ({ v: 2, D, tab, poured: poured >= 1 ? 1 : 0, touched, night, city: $('city').value, more: $('more').value }));
+const hot = self.claude?.hot, QF = ['q-name', 'q-email', 'q-other', 'city', 'when', 'more'];
+hot?.snapshot?.(() => ({ v: 2, D, tab, poured: poured >= 1 ? 1 : 0, touched, night, q: QF.map(i => $(i).value) }));
 function boot(s) {
-  if (s?.D && s.v === 2) { ({ tab, poured, touched, night } = s); D = { ...D, ...s.D, mode: 'words' }; D.font = OLD[D.font] || D.font; D.color = OLD[D.color] || D.color; if (D.room === 'My wall') D.room = 'Living room'; $('city').value = s.city || ''; $('more').value = s.more || '' }
-  const draw = () => { paint(); sync(); look(0); shelf() }; draw();
-  const need = ([f, w]) => document.fonts.load(`${w} 100px ${f}`), again = () => { draw(); live?.refit() };
-  Promise.all([need(FONTS.Heavy), need(FONTS[D.font])]).then(again, () => { }).then(() => Promise.allSettled(Object.values(FONTS).map(need))).then(() => { paint(); sync(); shelf() });
+  if (s?.D && s.v === 2) { ({ tab, poured, touched, night } = s); D = { ...D, ...s.D, mode: 'words' }; D.font = OLD[D.font] || D.font; D.color = OLD[D.color] || D.color; if (D.room === 'My wall') D.room = 'Living room'; QF.forEach((i, n) => $(i).value = s.q?.[n] || '') }
+  const sent = !framed && location.hash.startsWith('#d=') && unpack(); // opened from a quote email
+  if (sent) { D = { ...D, ...sent }; touched = true; tab = 'wall' }
+  sync(); const draw = () => { paint(); sync(); look(0); shelf() };
+  // The opening comes first. The studio and the other colors are made in the gaps
+  need(FONTS.Heavy).then(() => live?.refit());
+  const ready2 = Promise.all([need(FONTS.Heavy), need(FONTS[D.font])]); idle(() => ready2.then(() => { draw(); if (sent) toStudio(); const left = Object.keys(COLORS), next = () => { const n = left.shift(); if (n) { pourOf(n); idle(next) } }; idle(next) }));
 }
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 }

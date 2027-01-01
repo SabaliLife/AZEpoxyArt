@@ -90,7 +90,7 @@ function gl2(c, opt) {
   const g = c.getContext('webgl2', opt); if (!g) return null;
   const b = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
   const prog = fs => {
-    const p = g.createProgram(); for (const [k, s] of [[g.VERTEX_SHADER, VERT], [g.FRAGMENT_SHADER, fs]]) { const h = g.createShader(k); g.shaderSource(h, s); g.compileShader(h); if (!g.getShaderParameter(h, g.COMPILE_STATUS)) throw Error(g.getShaderInfoLog(h)); g.attachShader(p, h) }
+    const p = g.createProgram(); for (const [k, s] of [[g.VERTEX_SHADER, VERT], [g.FRAGMENT_SHADER, fs]]) { const h = g.createShader(k); g.shaderSource(h, s); g.compileShader(h); g.attachShader(p, h) }
     g.bindAttribLocation(p, 0, 'a'); g.linkProgram(p); const u = {}; return { p, u: n => u[n] ??= g.getUniformLocation(p, n) };
   };
   return { g, prog };
@@ -104,7 +104,7 @@ try {
 } catch (e) { console.warn('Still pours unavailable', e) }
 
 /* ---------- Words as distance fields, which is what lets one melt into another ---------- */
-const FW = 768, tc = document.createElement('canvas'), tx = tc.getContext('2d', { willReadFrequently: true });
+const small = Math.min(screen.width, innerWidth) < 760, FW = small ? 560 : 768, tc = document.createElement('canvas'), tx = tc.getContext('2d', { willReadFrequently: true });
 function edt(a, w, h) { // exact squared distance to the nearest zero
   const n = Math.max(w, h), f = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1);
   const pass = (at, st, len) => {
@@ -114,7 +114,9 @@ function edt(a, w, h) { // exact squared distance to the nearest zero
   };
   for (let x = 0; x < w; x++) pass(x, w, h); for (let y = 0; y < h; y++) pass(y * w, 1, w);
 }
-function field(lines, asp) {
+const kept = new Map(); // words already worked out, so the ones that repeat cost nothing
+function field(lines, asp) { const k = lines.join('|') + asp.toFixed(2); let f = kept.get(k); if (!f) { f = shapeOf(lines, asp); kept.set(k, f); if (kept.size > 8) kept.delete(kept.keys().next().value) } return f }
+function shapeOf(lines, asp) {
   const w = FW, h = Math.round(FW / asp), pad = 34; tc.width = w; tc.height = h; tx.fillStyle = '#fff'; tx.textAlign = 'center';
   const L = lines.map(t => { tx.font = '100px Heavy, Impact, sans-serif'; const m = tx.measureText(t); return { t, w: m.width, a: m.actualBoundingBoxAscent, d: m.actualBoundingBoxDescent } }), gap = 20;
   let sz = L.map(l => Math.min((w - 2 * pad) / l.w, 5)); const tall = () => L.reduce((s, l, i) => s + (l.a + l.d) * sz[i], gap * (L.length - 1)); const room = h - 2 * pad; if (tall() > room) { const q = (room - gap * (L.length - 1)) / (tall() - gap * (L.length - 1)); sz = sz.map(s => s * q) }
@@ -130,13 +132,13 @@ function drop(asp) { const w = 192, h = Math.round(w / asp), o = new Float32Arra
 
 /* ---------- One sheet of living resin behind the whole page ----------
    regions: elements that let the resin show. words: [{ el, text(), sky(), box?, cycle? }], spelled in resin where el sits */
-function sheet(c, regions, words) {
+function sheet(c, regions, words, first) {
   const k = gl2(c, { alpha: true, premultipliedAlpha: false, antialias: false, powerPreference: 'high-performance' }); if (!k) return null;
   const { g, prog } = k, show = prog(SHOW), fl = g.getExtension('EXT_color_buffer_float') || g.getExtension('EXT_color_buffer_half_float'), stir = fl && prog(STIR);
   const tex = (w, h, fmt, f, ty, data) => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); for (const p of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, p, g.LINEAR); for (const p of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, p, g.CLAMP_TO_EDGE); g.texImage2D(g.TEXTURE_2D, 0, fmt, w, h, 0, f, ty, data); return t };
   const ftex = f => tex(f.w, f.h, g.R16F, g.RED, g.FLOAT, f.o);
   let S = [0, 1].map(() => { const t = tex(192, 128, g.RGBA16F, g.RGBA, g.HALF_FLOAT, null), b = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, b); if (stir) { g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT) } return { t, b } });
-  let W = 0, H = 0, q = Math.min(devicePixelRatio || 1, 1.5), raf = 0, running = false, last = 0, t = 40, cur = words[0], pal = SKY[cur.sky()].flatMap(hex), slow = 0, lights = [0, 0], sy = scrollY; const P = { x: .5, y: .5, dx: 0, dy: 0, at: -9 };
+  let W = 0, H = 0, q = Math.min(devicePixelRatio || 1, 1.5), raf = 0, running = false, last = 0, t = 40, cur = words[0], pal = SKY[cur.sky()].flatMap(hex), slow = 0, lights = [0, 0], sy = scrollY; const P = { x: .5, y: .5, dx: 0, dy: 0, at: -9 }; let born = false, moved = 0, odd = false;
   const make = (w, txt, asp) => ftex(field(w.lines && w.lines(asp) || split(txt, asp < 1.5), asp));
   function ready(w, r) { // build or rebuild the word when its text or shape changes
     const asp = r[2] / r[3], txt = w.text();
@@ -163,14 +165,23 @@ function sheet(c, regions, words) {
     [[S[0].t, 'S'], [cur.A || cur.B, 'F'], [cur.B, 'G']].forEach(([x, n], i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, x); g.uniform1i(u(n), i) });
     const z = [...Q, [0, -1, 0, 0]].slice(0, 2).flatMap(a => [a[0] * q, a[1] * q, a[2], a[3]]);
     g.uniform3fv(u('P[0]'), pal); g.uniform4fv(u('Q[0]'), z); g.uniform2f(u('R'), c.width, c.height); g.uniform4f(u('B'), ...r.map(v => v * q)); g.uniform1f(u('has'), seen ? 1 : 0); g.uniform1f(u('t'), t); g.uniform1f(u('m'), e); g.uniform1f(u('E'), Math.max(7, Math.min(r[2], r[3] * 1.6) * .017) * q); g.uniform1f(u('px'), q); g.uniform1f(u('scr'), sy * q); g.uniform2f(u('L'), ...lights); g.drawArrays(g.TRIANGLES, 0, 3);
-    if (dt > .034) slow++; else slow = Math.max(0, slow - .5); if (slow > 24 && q > .7) { q *= .85; slow = 0; size() } // ease off on slower phones
+    if (dt > .045) slow++; else slow = Math.max(0, slow - .5); if (slow > 24 && q > .7) { q *= .85; slow = 0; size() } // ease off on slower phones
     return true;
   }
-  const loop = now => { raf = draw(now) ? requestAnimationFrame(loop) : (running = false, 0) };
-  const go = () => { if (calm) return void requestAnimationFrame(draw); if (!running) { running = true; last = performance.now(); raf = requestAnimationFrame(loop) } };
+  const loop = now => {
+    if (small && now - P.at > 1500 && now - moved > 400 && cur.m >= 1 && (odd = !odd)) return void (raf = requestAnimationFrame(loop)); // half speed at rest saves battery
+    raf = draw(now) ? requestAnimationFrame(loop) : (running = false, 0) };
+  const go = () => { if (!born) return; if (calm) return void requestAnimationFrame(draw); if (!running) { running = true; last = performance.now(); raf = requestAnimationFrame(loop) } };
   const move = e => { const u = e.clientX / W, v = 1 - e.clientY / H; if (performance.now() - P.at < 300) { P.dx += (u - P.x) * 9; P.dy += (v - P.y) * 9 } P.x = u; P.y = v; P.at = performance.now() };
   addEventListener('pointermove', move, { passive: true }); addEventListener('pointerdown', e => { P.at = -9; move(e); P.dy -= .5 }, { passive: true });
-  addEventListener('scroll', go, { passive: true }); new ResizeObserver(() => { size(); go() }).observe(c); size(); go();
+  addEventListener('scroll', () => { moved = performance.now(); go() }, { passive: true }); new ResizeObserver(() => { size(); go() }).observe(c); size();
+  // Let the graphics chip build the shader in the background, then start
+  const ext = g.getExtension('KHR_parallel_shader_compile'), fail = () => { c.remove(); document.body.classList.add('nogl') };
+  const wait = () => {
+    if (ext && ![show, stir].every(x => !x || g.getProgramParameter(x.p, ext.COMPLETION_STATUS_KHR))) return void setTimeout(wait, 30);
+    if (!g.getProgramParameter(show.p, g.LINK_STATUS)) { console.warn(g.getProgramInfoLog(show.p)); return fail() }
+    born = true; go(); requestAnimationFrame(() => requestAnimationFrame(() => first?.()));
+  }; wait();
   c.addEventListener('webglcontextlost', () => { cancelAnimationFrame(raf); document.body.classList.add('nogl') });
   return { go, refit: () => { words.forEach(w => w.asp = 0); go() } };
 }

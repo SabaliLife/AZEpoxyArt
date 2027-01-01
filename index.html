@@ -2,13 +2,15 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <title>AZ Epoxy Art</title>
-<meta name="claude:search" content="Website and design studio for AZ Epoxy Art, custom resin wall art serving Arizona and beyond. Visitors type a name or upload a picture, pick lettering, shape and color, pour the resin, see the glowing piece at true size on a wall, and send the design by Instagram DM. Opens on moving, glossy canyon-colored resin that reacts to touch and melts into typed words, then a photo gallery and sample designs.">
-<meta name="description" content="Design your own resin wall art. Type a name or upload a picture, see it on your wall, and order it by DM. Serving Arizona and beyond.">
+<meta name="claude:search" content="Website and design studio for AZ Epoxy Art, custom resin wall art serving Arizona and beyond. Visitors type a name or upload a picture, pick lettering, shape and color, pour the resin, see the glowing piece at true size on a wall, and send the design for a quote. Opens on moving, glossy canyon-colored resin that reacts to touch and melts into typed words, then a photo gallery and sample designs.">
+<meta name="description" content="Design your own resin wall art. Type a name or upload a picture, see it on your wall, and get a quote. Serving Arizona and beyond.">
 <meta property="og:title" content="AZ Epoxy Art">
 <meta property="og:description" content="Design your own resin wall art and see it on your wall. Serving Arizona and beyond.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#14110f">
 <link rel="preload" href="fonts/heavy.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/barlow-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="live.js" as="script"><link rel="preload" href="app.js" as="script">
 <style>
 @font-face{font-family:OldEnglish;font-weight:700;src:url(fonts/oldenglish.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Heavy;src:url(fonts/heavy.woff2) format("woff2");font-display:swap}
@@ -32,16 +34,16 @@ p{margin:0;max-width:60ch}ul,ol{list-style:none;margin:0;padding:0}a{color:inher
 </style></head><body class="night">
 
 <style>
-#top{height:100svh;min-height:560px;max-height:1100px;background:#3a150c;touch-action:pan-y}#top>.top,#top>#hello,#top>h1{position:absolute}
-#resin{position:fixed;inset:0;width:100%;height:100vh;height:100lvh;z-index:2;pointer-events:none}[data-live]{position:relative}[data-live]>*:not(style){position:relative;z-index:3}
-.word{height:clamp(240px,62vh,620px);margin:0;display:grid;place-items:center;opacity:0;font-size:clamp(40px,10vw,150px);text-align:center;pointer-events:none}.nogl .word{opacity:1;height:auto;padding-bottom:40px}
+#top{height:100svh;min-height:560px;max-height:1100px;background:radial-gradient(120% 90% at 20% 10%,#14807f,#0b3a40 45%,#1a0f0c 100%);touch-action:pan-y}#top>.top,#top>#hello,#top>h1{position:absolute}
+#resin{position:fixed;inset:0;width:100%;height:100vh;height:100lvh;z-index:2;pointer-events:none;opacity:0;transition:opacity .6s}.live #resin{opacity:1}[data-live]{position:relative}[data-live]>*:not(style){position:relative;z-index:3}
+.word{height:clamp(240px,62vh,620px);margin:0;display:grid;place-items:center;opacity:0;font-size:clamp(40px,10vw,150px);text-align:center;pointer-events:none}.word{transition:opacity .4s}body:not(.live) .word{opacity:1}.nogl .word{opacity:1;height:auto;padding-bottom:40px}
 .top{position:absolute;inset:0 0 auto;z-index:4;display:flex;justify-content:center;gap:4px;padding:14px}
 .top a{font-weight:700;min-height:44px;padding:0 18px;display:flex;align-items:center;background:#0c0a09;color:#f1ebe2;text-decoration:none}.top .me{font:400 16px Heavy,Impact,sans-serif}.top a:hover{background:#f1ebe2;color:#0c0a09}
 #hello{position:absolute;z-index:4;left:50%;bottom:26px;transform:translateX(-50%);width:min(1000px,calc(100% - 32px));display:grid;grid-template-columns:1fr auto;gap:12px 28px;align-items:end;background:#0c0a09;color:#f1ebe2;padding:16px 18px;--ink:#f1ebe2;--card:#0c0a09;--line:#645b52;--well:#201b18}
 #hello .lab{font-size:16px}#hello .go{display:flex;gap:8px}#hello input[type=text]{flex:1}#hello .btn{background:#f1ebe2;white-space:nowrap}
 #hello .lab span{font-weight:500;color:#bdb3a7}#hello p{grid-column:1/-1;color:#bdb3a7;font-size:16px}
 .nogl #resin{display:none}.nogl #top{background:linear-gradient(170deg,#2b0f09,#a5391a 40%,#d9713b 62%,#f2e0cd 75%,#16958e 80%,#2b0f09)}
-#word{position:absolute;inset:16% 0 auto;text-align:center;font-size:clamp(52px,13vw,190px);opacity:0;pointer-events:none}.nogl #word{opacity:1;color:#0c0a09}
+#word{position:absolute;inset:16% 0 auto;text-align:center;font-size:clamp(52px,13vw,190px);opacity:0;pointer-events:none;color:#ece6dc;transition:opacity .5s;line-height:.95}body:not(.live) #word{opacity:1}@media(max-width:900px){#word{font-size:23vw;padding-inline:4vw}}
 @media(max-width:900px){#hello{grid-template-columns:minmax(0,1fr);bottom:16px;gap:10px;padding:14px}.top{gap:2px}.top a{padding:0 10px;font-size:15px}.top .me{font-size:13px}.top a{white-space:nowrap}.top a:last-child{display:none}#hello .pick span{padding:0 10px;min-height:40px;font-size:15px}#hello .pick{gap:6px}}
 </style>
 <canvas id="resin" aria-hidden="true"></canvas>
@@ -63,7 +65,7 @@ p{margin:0;max-width:60ch}ul,ol{list-style:none;margin:0;padding:0}a{color:inher
 [role=tab]{min-height:44px;border:0;border-radius:3px;background:none;font-weight:800}[role=tab][aria-selected=true]{background:var(--ink);color:var(--card)}
 [role=tabpanel]{display:grid;gap:13px;padding-inline:4px}
 fieldset{border:0;margin:0;padding:0}legend,.lab{font-weight:800;font-size:15px;padding:0;margin-bottom:6px;display:block}
-input[type=text],textarea{width:100%;min-height:50px;padding:11px 14px;border:2px solid var(--line);border-radius:3px;background:var(--well);color:var(--ink);font:700 18px/1.3 Barlow,sans-serif}
+input[type=text],input[type=email]{width:100%;min-height:50px;padding:11px 14px;border:2px solid var(--line);border-radius:3px;background:var(--well);color:var(--ink);font:700 18px/1.3 Barlow,sans-serif}
 .pick{display:flex;flex-wrap:wrap;gap:8px}.pick label{position:relative;cursor:pointer}.pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
 .pick span{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 13px;border:2px solid var(--line);border-radius:3px;font-weight:700;font-size:16px}
 .pick input:checked+span{background:var(--ink);color:var(--card);border-color:var(--ink)}.pick input:focus-visible+span{outline:3px solid var(--ink);outline-offset:3px}
@@ -74,44 +76,62 @@ input[type=text],textarea{width:100%;min-height:50px;padding:11px 14px;border:2p
 small{font-size:15px;color:var(--soft)}#err:empty,#said:empty,#note:empty{display:none}#err,#note{font-weight:800}#said{font-weight:700}
 .szr{display:flex;justify-content:space-between;font-weight:800;font-size:15px}input[type=range]{width:100%;height:36px;accent-color:var(--c);margin:0}
 #msg{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.4;max-height:132px;overflow:auto;background:var(--well);border-radius:3px;padding:10px 12px}
-.two{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}#p-order input{font-size:16px;min-height:46px}
+#ask,#quote{display:grid;gap:10px}#quote{grid-template-columns:1fr 1fr;gap:8px}#quote #q-email,#quote #send{grid-column:1/-1}#quote #q-name{grid-column:1/-1}#quote input{font-size:16px;min-height:48px}#q-trap{position:absolute;left:-9999px}#note{padding:10px 12px;background:var(--well)}#note.good{background:#1d6b3c;color:#fff}summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer;text-decoration:underline}#tools,.ph{display:none}
 .acts{display:flex;gap:8px;flex-wrap:wrap}.acts .btn{flex:1 1 120px;min-height:46px;padding:8px 12px;font-size:16px}
 .lit,.day{transition:opacity .9s}.day{opacity:.4}.lit{opacity:0}.night .lit{opacity:1}.night .day,.night .noled .lit,.noled .lit{opacity:0}
 .dim{transition:filter .9s}.wall{transition:filter .9s;filter:contrast(.5) brightness(1.45)}.night .wall{filter:brightness(.2)}.night .noled .wall{filter:brightness(.42)}.night .dim{filter:brightness(.42)}.night .noled .dim{filter:brightness(.6)}.furn{transition:filter .9s,opacity .5s}.close .furn{opacity:0}.tint{mix-blend-mode:color}.night .tint{opacity:.9}.flat{filter:saturate(.8) brightness(.96)}.ink{filter:brightness(0)}
-@media(max-width:900px){#studio{display:flex;flex-direction:column;height:auto;max-height:none;min-height:0}.say{order:2;padding:150px 0 10px}#light{top:206px;right:16px}#scene{order:3;position:sticky;top:0;inset-inline:auto;z-index:3;flex:none;width:calc(100% + 32px);height:38svh;min-height:250px;margin-inline:-16px;background:var(--wall);transition:background .6s}#panel{order:4;align-self:auto;margin-top:14px}.say p{display:none}.pick span{padding:0 11px}}
+/* Phones: the studio is one full screen, like an app. The piece stays in view and the controls sit under your thumb */
+@media(max-width:900px){
+#studio{display:flex;flex-direction:column;height:100svh;max-height:none;min-height:520px;padding:0;gap:0}.say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0}
+#scene{position:relative;inset:auto;flex:1 1 0;min-height:0;height:auto}#scene #piece{touch-action:none}#scene.close #piece{touch-action:pan-y}#light{top:12px;right:12px}
+#panel{z-index:3;align-self:stretch;padding:8px 12px calc(10px + env(safe-area-inset-bottom));gap:10px;border-width:1px 0 0;box-shadow:0 -14px 40px #0008}[role=tab]{min-height:44px}
+#p-design,#p-wall{min-height:118px;align-content:center;gap:10px;padding:0}[data-tool]:not(.on){display:none!important}#panel legend,#w-pic small,.tip{display:none}#p-wall .tip{display:block;text-align:center}.ph{display:inline}#said{font-size:15px;line-height:1.3;text-align:center}
+#p-design .pick,#p-wall .pick{flex-wrap:nowrap}#p-design .pick label,#p-wall .pick label{flex:1}.pick span{padding:0 10px;min-height:48px}
+#o-font{grid-template-columns:none;grid-template-rows:54px 54px;grid-auto-flow:column;grid-auto-columns:112px;max-height:none;overflow:auto hidden;scroll-snap-type:x proximity;margin:0 -12px;padding:3px 12px;scrollbar-width:none}#o-font label{scroll-snap-align:center}#o-font span{min-height:0}#g-font{overflow:visible}
+#o-color{grid-template-columns:repeat(4,1fr);gap:8px}#o-color label{min-height:52px}.pick .dot{max-width:none;aspect-ratio:auto;height:52px;min-height:0}
+#o-room{overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:3px 12px}#o-room label{flex:none!important}.pair{flex-wrap:nowrap;gap:10px}.pair fieldset{flex:1}.pair .pick{gap:6px}#panel .pair legend{display:block;font-size:14px}
+#w-pic{display:grid;gap:4px}#tools:not([hidden]){display:flex;gap:4px}#tools button{flex:1;min-height:52px;padding:5px 4px;border:0;border-radius:3px;background:none;border-top:3px solid transparent;line-height:1.2;text-align:center}#tools b{display:block;font-size:15px}#tools span{display:block;font-size:13px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tools [aria-pressed=true]{background:var(--well);border-color:var(--c)}
+#go{position:static;min-height:52px}#p-order{max-height:58svh;overflow-y:auto;overscroll-behavior:contain;padding:2px}input[type=range]{height:48px}}
+@media(max-width:900px) and (max-height:620px){#panel{gap:6px}#p-design,#p-wall{min-height:112px}#go{min-height:46px}}
+@media(max-width:900px) and (max-height:500px) and (orientation:landscape){#studio{flex-direction:row;min-height:0;height:100svh}#panel{flex:0 0 52%;overflow-y:auto;align-content:start;border-width:0 0 0 1px}#p-order{max-height:none}}
 </style>
 <section id="studio" aria-label="Design studio">
 <svg id="scene" role="img"></svg>
 <button id="light" type="button"><i></i><span id="lt">Lights on</span></button>
 <div class="say" id="say"><h2>Now make it yours</h2><p>Every piece is one of one.</p></div>
 <div id="panel">
-<div role="tablist" aria-label="Steps"><button role="tab" type="button" data-tab="design" id="t-design" aria-controls="p-design">Design</button><button role="tab" type="button" data-tab="wall" id="t-wall" aria-controls="p-wall">Your wall</button><button role="tab" type="button" data-tab="order" id="t-order" aria-controls="p-order">Order</button></div>
+<div role="tablist" aria-label="Steps"><button role="tab" type="button" data-tab="design" id="t-design" aria-controls="p-design">Design</button><button role="tab" type="button" data-tab="wall" id="t-wall" aria-controls="p-wall">Your wall</button><button role="tab" type="button" data-tab="order" id="t-order" aria-controls="p-order">Quote</button></div>
 <div role="tabpanel" id="p-design" aria-labelledby="t-design">
-<div class="pick" role="radiogroup" aria-label="Start with"><label><input type="radio" name="mode" id="m-w" value="words"><span>Words</span></label><label><input type="radio" name="mode" id="m-p" value="pic"><span>Picture or logo</span></label></div>
-<div id="w-words"><input type="text" id="words" aria-label="What should it say?" placeholder="Type your words" maxlength="26" autocomplete="off"></div>
-<div id="w-pic"><label class="btn alt file"><span id="up">Choose a picture</span><input type="file" id="pic" accept="image/*" aria-label="Choose a picture"></label><label class="chk" id="bgrow"><input type="checkbox" id="bg" checked>Cut out the background</label><small>It stays on your device until you send it.</small></div>
-<fieldset id="g-font"><legend>Lettering <small>24 styles, scroll for more</small></legend><div class="pick" id="o-font"></div></fieldset>
-<fieldset><legend>Shape</legend><div class="pick" id="o-shape"></div></fieldset>
-<fieldset><legend id="l-color">Color</legend><div class="pick" id="o-color"></div></fieldset>
-<div class="pair"><fieldset id="g-finish"><legend>Finish</legend><div class="pick" id="o-finish"></div></fieldset><fieldset><legend>Edge</legend><div class="pick" id="o-edge"></div></fieldset></div>
+<div class="pick" data-tool="words" role="radiogroup" aria-label="Start with"><label><input type="radio" name="mode" id="m-w" value="words"><span>Words</span></label><label><input type="radio" name="mode" id="m-p" value="pic"><span>Picture or logo</span></label></div>
+<div id="w-words" data-tool="words"><input type="text" id="words" aria-label="What should it say?" placeholder="Type your words" maxlength="26" autocomplete="off" enterkeyhint="done"></div>
+<div id="w-pic" data-tool="words"><label class="btn alt file"><span id="up">Choose a picture</span><input type="file" id="pic" accept="image/*" aria-label="Choose a picture"></label><label class="chk" id="bgrow"><input type="checkbox" id="bg" checked>Cut out the background</label><small>It stays on your device until you send it.</small></div>
+<fieldset id="g-font" data-tool="font"><legend>Lettering <small>24 styles, scroll for more</small></legend><div class="pick" id="o-font"></div></fieldset>
+<fieldset data-tool="shape"><legend>Shape</legend><div class="pick" id="o-shape"></div></fieldset>
+<fieldset data-tool="color"><legend id="l-color">Color</legend><div class="pick" id="o-color"></div></fieldset>
+<div class="pair" data-tool="edge"><fieldset id="g-finish"><legend>Finish</legend><div class="pick" id="o-finish"></div></fieldset><fieldset><legend>Edge</legend><div class="pick" id="o-edge"></div></fieldset></div>
 </div>
 <div role="tabpanel" id="p-wall" aria-labelledby="t-wall" hidden>
 <div id="said" role="status"></div>
-<fieldset><legend>Where is it going?</legend><div class="pick" id="o-room"></div></fieldset>
-<div id="w-wall"><label class="btn alt file"><span id="upw">Add a photo of your wall</span><input type="file" id="wallpic" accept="image/*" aria-label="Add a photo of your wall"></label><small>Size is a rough guess on your own photo.</small></div>
-<div><label class="szr" for="size"><span>Size, longest side</span><span id="sz"></span></label><input type="range" id="size" min="12" max="48" step="2"></div>
-<label class="chk"><input type="checkbox" id="led">Light it up from behind</label>
-<small>Drag the piece to move it.</small>
+<fieldset data-tool="room"><legend>Where is it going?</legend><div class="pick" id="o-room"></div></fieldset>
+<div id="w-wall" data-tool="room"><label class="btn alt file"><span id="upw">Add a photo of your wall</span><input type="file" id="wallpic" accept="image/*" aria-label="Add a photo of your wall"></label><small>Size is a rough guess on your own photo.</small></div>
+<div data-tool="size"><label class="szr" for="size"><span>Size, longest side</span><span id="sz"></span></label><input type="range" id="size" min="12" max="48" step="2"></div>
+<label class="chk" data-tool="light"><input type="checkbox" id="led">Light it up from behind</label>
+<small class="tip">Drag the piece to move it.<span class="ph"> Pinch to resize.</span></small>
 </div>
 <div role="tabpanel" id="p-order" aria-labelledby="t-order" hidden>
-<div class="two"><input type="text" id="city" placeholder="Your city" aria-label="Your city" autocomplete="address-level2"><input type="text" id="more" placeholder="Deadline or notes" aria-label="Deadline or notes"></div>
-<div id="msg" tabindex="0" aria-label="Your message"></div>
-<a class="btn" id="dm" href="https://ig.me/m/azepoxyart" target="_blank" rel="noopener">DM this design</a>
-<small>Copies your message and opens the chat. You'll get a price back, and a deposit gets it started.</small>
+<div id="ask">
+<form id="quote"><input type="text" id="q-name" name="name" placeholder="Your name" aria-label="Your name" autocomplete="name" required><input type="email" id="q-email" name="email" placeholder="Email for your quote" aria-label="Email for your quote" autocomplete="email" required>
+<input type="text" id="q-other" placeholder="Phone or Instagram" aria-label="Phone or Instagram, optional"><input type="text" id="city" placeholder="City" aria-label="City, optional" autocomplete="address-level2"><input type="text" id="when" placeholder="Need it by?" aria-label="When do you need it, optional"><input type="text" id="more" placeholder="Notes" aria-label="Notes, optional">
+<input type="text" id="q-trap" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="btn" type="submit" id="send">Get my quote</button></form>
 <div id="note" role="status"></div>
-<div class="acts"><button class="btn alt" type="button" id="pics" hidden>Send the picture</button><button class="btn alt" type="button" id="back">Keep designing</button></div>
+<a class="btn alt" id="dm" href="https://ig.me/m/azepoxyart" target="_blank" rel="noopener">DM it on Instagram</a>
+<details><summary>What gets sent</summary><div id="msg" tabindex="0"></div></details>
+<small>You get a price back first. A deposit gets it started.</small>
+</div>
+<div class="acts"><button class="btn alt" type="button" id="pics" hidden>Save a picture</button><button class="btn alt" type="button" id="back">Keep designing</button></div>
 </div>
 <div id="err" role="status"></div>
+<div id="tools" role="group" aria-label="Controls"></div>
 <button class="btn" type="button" id="go">Pour the resin</button>
 </div></section>
 
@@ -130,20 +150,24 @@ main section{padding-block:clamp(44px,6vw,84px)}.head{display:flex;flex-wrap:wra
 #hang{display:grid;gap:clamp(70px,13vh,150px);padding-block:30px clamp(90px,16vh,170px)}
 #hang li{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:clamp(24px,5vw,80px);align-items:center}#hang li:nth-child(even){grid-template-columns:minmax(0,1fr) minmax(0,1.75fr)}#hang li:nth-child(even) .obj{order:2}
 .obj{display:block;width:100%;padding:0;border:0;background:none;perspective:1300px}.spin{display:block;position:relative;width:min(100%,calc(58vh*var(--r)),calc(560px*var(--r)));aspect-ratio:var(--r);margin:auto;transform-style:preserve-3d;transform:rotateX(4deg) rotateY(-14deg);will-change:transform}
-.spin>*{position:absolute;inset:0;width:100%;height:100%}.spin>i{-webkit-mask-size:100% 100%;mask-size:100% 100%}.side{background:var(--e);filter:brightness(.72)}.spin img{object-fit:cover;transform:translateZ(1.5px)}
-.cast{transform:translateZ(-70px) translate(3%,9%);filter:blur(20px);opacity:.8}.cast i{position:absolute;inset:0;background:var(--k);-webkit-mask-size:100% 100%;mask-size:100% 100%}#hang li>div{text-shadow:0 0 4px #000,0 2px 18px #000,0 0 40px #000}#hang .btn{text-shadow:none}.sheen{transform:translateZ(2.4px);background:linear-gradient(112deg,#fff0 38%,#fff9 46%,#fff3 50%,#fffa 53%,#fff0 60%) var(--g,40%) 0/320% 100%;mix-blend-mode:screen;opacity:.75}
+.spin>*{position:absolute;inset:0;width:100%;height:100%}.spin>i:not(.cast){-webkit-mask:var(--m) 0 0/100% 100%;mask:var(--m) 0 0/100% 100%}.spin:not(.in)>i{display:none}.side{background:var(--e);filter:brightness(.72)}.spin img{object-fit:cover;transform:translateZ(1.5px)}
+.cast{transform:translateZ(-70px) translate(3%,9%);filter:blur(20px);opacity:.8}.cast i{position:absolute;inset:0;background:var(--k);-webkit-mask:var(--m) 0 0/100% 100%;mask:var(--m) 0 0/100% 100%}#hang li>div{text-shadow:0 0 4px #000,0 2px 18px #000,0 0 40px #000}#hang .btn{text-shadow:none}.sheen{transform:translateZ(2.4px);background:linear-gradient(112deg,#fff0 38%,#fff9 46%,#fff3 50%,#fffa 53%,#fff0 60%) var(--g,40%) 0/320% 100%;mix-blend-mode:screen;opacity:.75}
 .glows .cast{transform:translateZ(-40px) scale(1.12);filter:blur(34px);opacity:.95}
 #hang h3{font:400 clamp(26px,3.3vw,44px)/1.04 Heavy,Impact,sans-serif;margin:0}#hang p{margin:12px 0 20px;font-size:19px;color:var(--soft)}#hang .btn{display:inline-flex;background:#f1ebe2}#hang .btn:hover{background:var(--c)}
-@media(max-width:760px){#hang li,#hang li:nth-child(even){grid-template-columns:minmax(0,1fr);gap:30px}#hang li:nth-child(even) .obj{order:0}.spin{width:min(94%,calc(46vh*var(--r)))}}
+.slide{display:none}
+/* Phones: swipe through the pieces */
+@media(max-width:760px){#hang,#line-l{display:flex!important;flex-wrap:nowrap!important;justify-content:flex-start!important;gap:0!important;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:-16px;padding:44px 7vw 20px!important;align-items:stretch!important}
+#hang li,#hang li:nth-child(even){flex:0 0 86vw;scroll-snap-align:center;display:flex;flex-direction:column;justify-content:flex-end;gap:34px;text-align:center}#hang li>.obj{order:0!important;margin-block:auto}.spin{width:min(90%,calc(40svh*var(--r)))}#hang p{margin:10px auto 16px;font-size:18px;max-width:30ch}
+.slide{display:flex;justify-content:center;gap:10px;margin:6px 0 64px}.slide button{width:56px;height:48px;border:2px solid #cfc5b8;border-radius:3px;background:#0c0a09;color:#f1ebe2;font-size:22px;line-height:1}}
 </style>
-<div id="show" data-live data-dim="1"><section id="work"><div class="w"><h2 class="word" id="w-work">The work</h2><ul id="hang"></ul></div></section>
+<div id="show" data-live data-dim="1"><section id="work"><div class="w"><h2 class="word" id="w-work">The work</h2><ul id="hang" tabindex="0" aria-label="Pieces he has made"></ul><div class="slide"><button type="button" data-slide="hang" data-by="-1" aria-label="Previous piece">‹</button><button type="button" data-slide="hang" data-by="1" aria-label="Next piece">›</button></div></div></section>
 
 <style>
 .mid{width:fit-content;margin:0 auto 34px;padding:10px 20px;background:#0c0a09;text-align:center;font-size:18px;color:var(--soft)}#line-l{display:flex;flex-wrap:wrap;justify-content:center;align-items:end;gap:clamp(44px,8vh,90px) clamp(16px,3.5vw,54px);padding-block:10px 50px}#line-l li{flex:0 1 calc(33.33% - 40px);max-width:350px}#line-l .spin{width:min(100%,calc(400px*var(--r)))}
 #line-l b{display:block;margin-top:28px;font:400 clamp(18px,1.9vw,25px)/1.1 Heavy,Impact,sans-serif;color:#f1ebe2;text-shadow:0 0 4px #000,0 2px 16px #000}#l-go{margin:0 auto;width:fit-content;background:#f1ebe2}
-@media(max-width:760px){#line-l{gap:44px 14px}#line-l li{flex-basis:calc(50% - 8px)}#line-l b{margin-top:20px}}
+@media(max-width:760px){#line-l li{flex:0 0 74vw!important;max-width:none!important;scroll-snap-align:center;display:flex;align-items:flex-end}#line-l{padding-inline:13vw!important}#line-l .spin{width:min(84%,calc(42svh*var(--r)))!important}#line-l~.slide{margin-bottom:30px}}
 </style>
-<section id="line"><div class="w"><h2 class="word" id="w-line">The lineup</h2><ul id="line-l"></ul><p class="mid">Six pieces, and no two alike. Pieces like these start at $60.</p><button class="btn" type="button" id="l-go" data-go="design">Design your own</button></div></section></div>
+<section id="line"><div class="w"><h2 class="word" id="w-line">The lineup</h2><ul id="line-l" tabindex="0" aria-label="The lineup"></ul><div class="slide"><button type="button" data-slide="line-l" data-by="-1" aria-label="Previous piece">‹</button><button type="button" data-slide="line-l" data-by="1" aria-label="Next piece">›</button></div><p class="mid">Six pieces, and no two alike. Pieces like these start at $60.</p><button class="btn" type="button" id="l-go" data-go="design">Design your own</button></div></section></div>
 
 <style>
 #end{background:#14110f;padding-block:60px 30px;color:#f1ebe2}#how{background:var(--wall);padding-block:190px clamp(60px,9vw,120px)!important}
@@ -152,7 +176,7 @@ main section{padding-block:clamp(44px,6vw,84px)}.head{display:flex;flex-wrap:wra
 .chat li{max-width:84%;padding:14px 18px;border-radius:3px;background:var(--card);font-size:18px}.chat li.me{justify-self:end;background:var(--c);color:#000;font-weight:600;}.chat li.him{}
 .chat .txt{display:grid;gap:18px;justify-items:start}@media(max-width:800px){.chat{grid-template-columns:minmax(0,1fr)}}
 </style>
-<section id="how"><div class="w chat"><div class="txt"><h2>Ordering is just a chat</h2><p>No forms and no account. Send your design by DM, agree on the price with the person making it, and put down a deposit to start.</p><button class="btn" type="button" data-go="design">Design yours</button></div>
+<section id="how"><div class="w chat"><div class="txt"><h2>Get a real price from the guy who makes it</h2><p>Send your design, get a quote back, and put down a deposit to start. No account needed.</p><button class="btn" type="button" data-go="design">Design yours</button></div>
 <ol aria-label="Example of how an order goes"><li class="me">Here's my design. 34 inches, lit from behind.</li><li class="him">He checks the size and the art, then sends you a price.</li><li class="me">Let's do it. Deposit sent.</li><li class="him">He makes it, and you sort out pickup or shipping together.</li></ol></div></section>
 <div id="end" data-live data-dim="1"><section id="first"><div class="w"><h2 class="word" id="w-first">Arizona did it first</h2><p class="slab">Look at a canyon wall. Color folded into color, layer over layer, then set hard for good. That's a pour. This is the same idea at a size that fits over your couch.</p></div></section>
 <section id="turn"><div class="w"><h2 class="word" id="w-turn">Your turn</h2><div class="slab cta"><p id="t-p"></p><button class="btn" type="button" id="t-go" data-go="order">Start designing</button></div></div></section></div>
@@ -160,12 +184,12 @@ main section{padding-block:clamp(44px,6vw,84px)}.head{display:flex;flex-wrap:wra
 
 <style>
 footer{position:relative;z-index:3;background:#0c0a09;color:#fff;padding:30px 0 110px}footer .w{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:center}footer b{font:400 19px/1.2 Heavy,Impact,sans-serif;margin-right:auto}footer a{min-height:44px;display:flex;align-items:center}
-#bar{position:fixed;z-index:5;left:50%;bottom:14px;width:min(560px,calc(100vw - 24px));display:flex;gap:14px;align-items:center;padding:10px 10px 10px 20px;border-radius:3px;background:var(--card);color:var(--ink);box-shadow:0 14px 50px #000a;transform:translate(-50%,160%);visibility:hidden;transition:transform .35s,visibility .35s}
+#bar{position:fixed;z-index:5;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));width:min(560px,calc(100vw - 24px));display:flex;gap:14px;align-items:center;padding:10px 10px 10px 20px;border-radius:3px;background:var(--card);color:var(--ink);box-shadow:0 14px 50px #000a;transform:translate(-50%,160%);visibility:hidden;transition:transform .35s,visibility .35s}
 #bar.up{transform:translate(-50%,0);visibility:visible}#bar div{flex:1}#bar b,#bar span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}#bar span{font-size:15px;color:var(--soft)}#bar .btn{flex:none;min-height:48px;padding:8px 18px;font-size:17px}
 #bar .b2,#bar.mine .b1{display:none}#bar.mine .b2{display:flex}#bar div.b2{display:none}#bar.mine div.b2{display:block}
 </style>
 <footer><div class="w"><b>AZ Epoxy Art</b><span>Serving Arizona and beyond</span><a href="https://www.instagram.com/azepoxyart/">@azepoxyart on Instagram</a></div></footer>
-<div id="bar"><div class="b1"><b>See your name in resin</b><span>Design it in under a minute</span></div><div class="b2"><b id="b-name"></b><span id="b-info"></span></div><button class="btn b1" type="button" data-go="design">Start</button><button class="btn b2" type="button" data-go="order">Order this piece</button></div>
+<div id="bar"><div class="b1"><b>See your name in resin</b><span>Design it in under a minute</span></div><div class="b2"><b id="b-name"></b><span id="b-info"></span></div><button class="btn b1" type="button" data-go="design">Start</button><button class="btn b2" type="button" data-go="order">Get a quote</button></div>
 <script src="live.js"></script>
 <script src="app.js"></script>
 </body></html>
