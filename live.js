@@ -65,8 +65,8 @@ float drips(vec2 f,float b,float g){ // positive is inside the resin
     float y=clamp(f.y,b-60.*px,b+l);float e=r*(.8+.35*smoothstep(b,b+l,f.y))-length(f-vec2(x,y));float K=20.*px,h=clamp(.5+.5*(d-e)/K,0.,1.);d=mix(e,d,h)+K*h*(1.-h);}
   return d;}
 void main(){
-  vec2 f=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y);float D=-1.,sh=0.,dimk=0.;vec2 q=vec2(0);
-  for(int i=0;i<2;i++){if(Q[i].y<=Q[i].x||f.y<Q[i].x||f.y>Q[i].y+190.*px)continue;float d=drips(f,Q[i].y,Q[i].z);if(d>=0.){D=d;q=Q[i].yz;dimk=Q[i].w;}else sh=max(sh,smoothstep(26.*px,0.,-drips(f-vec2(0,9.*px),Q[i].y,Q[i].z))*.5);}
+  vec2 f=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y);float D=-1.,sh=0.,dimk=0.,tp=-1e5;vec2 q=vec2(0);
+  for(int i=0;i<2;i++){if(Q[i].y<=Q[i].x||f.y<Q[i].x||f.y>Q[i].y+190.*px)continue;float d=drips(f,Q[i].y,Q[i].z);if(d>=0.){D=d;q=Q[i].yz;dimk=Q[i].w;tp=Q[i].x;}else sh=max(sh,smoothstep(26.*px,0.,-drips(f-vec2(0,9.*px),Q[i].y,Q[i].z))*.5);}
   if(D<0.){o=vec4(0,0,0,sh);return;}
   vec4 s=texture(S,gl_FragCoord.xy/R);vec2 st=s.zw;vec2 uv=vec2(gl_FragCoord.x,gl_FragCoord.y-scr*.42)/H;
   vec2 wob=vec2(sin(f.y/H*9.+t*.9),cos(f.x/H*8.-t*.7))*1.6*px+vec2(st.x,-st.y)*H*.115;
@@ -78,7 +78,7 @@ void main(){
   vec2 dh=vec2(dFdx(c.a),dFdy(c.a))*H*.008;dh*=.5/max(.5,length(dh));vec2 sw=vec2(n2(uv*1.7+t*.11)-.5,n2(uv*1.7+9.-t*.09)-.5)*.75+clamp(s.xy*.12,-.25,.25);
   float de=1.-smoothstep(0.,15.*px,D);vec2 dn=vec2(0,0);if(f.y>q.x-40.*px&&de>0.){dn=-vec2(drips(f+vec2(e,0),q.x,q.y)-drips(f-vec2(e,0),q.x,q.y),-(drips(f+vec2(0,e),q.x,q.y)-drips(f-vec2(0,e),q.x,q.y)))/(2.*e)*de;}
   vec3 nl=normalize(vec3(-dh*.9+sw+dn*1.2,1.));vec3 col=c.rgb*(.82+.25*nl.y+.1*nl.x)+env(reflect(vec3(0,0,-1),normalize(vec3(sw+dn*1.2,1.))),L)*.3;
-  float away=max(B.y-40.*px-f.y,f.y-B.y-B.w-30.*px),dm=dimk*smoothstep(-20.*px,150.*px,away)*smoothstep(10.*px,190.*px,D);col=mix(col,col*col*.35+col*.07,dm);
+  float away=max(B.y-40.*px-f.y,f.y-B.y-B.w-30.*px),dm=dimk*smoothstep(-20.*px,150.*px,away)*smoothstep(10.*px,190.*px,D)*smoothstep(20.*px,320.*px,f.y-tp);col=mix(col,col*col*.35+col*.07,dm);
   float shd=smoothstep(-E-34.*px,-E+6.*px,fld(w-vec2(-7.,14.)*px));col*=1.-.62*shd*(1.-ring);
   vec3 nr=normalize(vec3(-g*sr*1.5,1.));vec3 bone=vec3(.925,.9,.86)*(.72+.34*dot(nr,normalize(vec3(-.3,.7,.65)))+.02);
   vec3 nf=normalize(vec3(tilt,1.)),K=normalize(vec3(-.5+L.x*.6,.62+L.y*.5,.55));float bev=pow(max(dot(nf,K),0.),9.)*sf;vec3 glass=mix(vec3(.012,.011,.012),c.rgb,.13+.1*sf)+env(reflect(vec3(0,0,-1),normalize(vec3(sw*.8,1.))),L)*.42*(1.-sf)+vec3(.95,.97,1.)*bev*.62+c.rgb*pow(max(dot(nf,-K*vec3(1,1,-1)),0.),5.)*sf*.5;
@@ -150,6 +150,7 @@ function sheet(c, regions, words, first) {
   function draw(now) {
     const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; t += calm ? 0 : dt;
     const Q = regions.map(e => [e, e.getBoundingClientRect()]).filter(([, b]) => b.bottom > -190 && b.top < H).slice(0, 2).map(([e, b]) => [b.top, b.bottom, Math.min(1, Math.max(.22, .25 + (H - b.bottom) / (H * .6))), e.dataset.dim ? +e.dataset.dim : 0]);
+    if (Q[1] && Math.abs(Q[0][1] - Q[1][0]) < 3) Q[0][1] += 500; // two stretches that touch flow together
     if (!Q.length) { g.bindFramebuffer(g.FRAMEBUFFER, null); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); return false }
     let best = 1e9; for (const w of words) { const b = rectOf(w), d = Math.abs(b[1] + b[3] / 2 - H / 2); if (d < best) { best = d; cur = w; cur.r = b } }
     ready(cur, cur.r); const r = cur.r, seen = r[1] < H && r[1] + r[3] > 0;
@@ -169,6 +170,7 @@ function sheet(c, regions, words, first) {
     return true;
   }
   const loop = now => {
+    if (document.documentElement.classList.contains('paged')) { running = false; return } // a piece's page covers this
     if (small && now - P.at > 1500 && now - moved > 400 && cur.m >= 1 && (odd = !odd)) return void (raf = requestAnimationFrame(loop)); // half speed at rest saves battery
     raf = draw(now) ? requestAnimationFrame(loop) : (running = false, 0) };
   const go = () => { if (!born) return; if (calm) return void requestAnimationFrame(draw); if (!running) { running = true; last = performance.now(); raf = requestAnimationFrame(loop) } };

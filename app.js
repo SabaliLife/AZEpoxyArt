@@ -39,7 +39,7 @@ function pourOf(n) {
 const idle = f => self.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 60);
 const SHAPES = ['Cut to shape', 'Round', 'Poster'], EDGES = ['White', 'Black'], ROOMS = ['Garage', 'Living room', 'Shop', 'Desk', 'My wall'];
 
-// cut: the piece lifted out of its photo. edge: the color of its sides. ask: an original people can request as is, with a hint for what to change
+// cut: the piece lifted out of its photo. edge: the color of its sides. ask: an original people can order as is, with a hint for what to change. Pieces without it are ordered with the customer's own art
 const WORK = [
   { f: 'cut-money.webp', r: 2.5, edge: '#d9d6cf', ask: 'Another word? Different colors?', t: 'Money', d: 'Graffiti lettering over a dollar bill, sealed with a thick white edge.', a: 'Long dollar bill resin piece with MONEY in yellow graffiti letters', make: { t: 'Money', font: 'Tag', shape: 'Poster', color: 'Agave', edge: 'White', size: 40 } },
   { f: 'cut-hundred.webp', r: 2.068, edge: '#e2e4e6', ask: 'Different colors? A name on it?', t: 'The hundred', d: 'Ben Franklin in full color, with rounded corners and a thick white edge.', a: 'Colorful hundred dollar bill resin piece with Benjamin Franklin', make: { mode: 'pic', shape: 'Cut to shape', color: 'Night bloom', edge: 'White', size: 44 } },
@@ -49,8 +49,13 @@ const WORK = [
   { f: 'cut-jacky.webp', r: 1.015, edge: '#d3127c', glow: '#ff2fae', ask: 'Your shop name and what you sell', t: 'Crafts by Jacky', d: 'A round sign for a real shop, with lights all the way around the rim.', a: 'Round pink resin sign reading Crafts by Jacky, with a light-up rim', make: { t: 'Your Shop', font: 'Lowrider', shape: 'Round', color: 'Prickly pear', edge: 'Black', size: 30, room: 'Shop' } }];
 // One series, shown together
 const LINEUP = [
-  { f: 'cut-statue.webp', r: 0.723, e: '#d9d6cf', n: 'Marble and plaid', c: 'Obsidian' }, { f: 'cut-blossom.webp', r: 0.783, e: '#17151a', n: 'Cherry blossom', c: 'Prickly pear' },
-  { f: 'cut-stickers.webp', r: 0.793, e: '#d9d6cf', n: 'Sticker collage', c: 'Night bloom' }, { f: 'cut-heart.webp', r: 0.83, e: '#d9d6cf', n: 'Torn heart', c: 'Ember' }, { f: 'cut-bandana.webp', r: .717, e: '#d9d6cf', n: 'Bandana', c: 'Obsidian' }, { f: 'cut-camo.webp', r: 1.058, e: '#d9d6cf', n: 'Camo hug', c: 'Agave' }];
+  { f: 'cut-statue.webp', r: 0.723, edge: '#d9d6cf', t: 'Marble and plaid', d: 'A marble statue, torn plaid and a safety pin, all in one piece.', a: 'Marble and plaid resin piece', make: { mode: 'pic', shape: 'Cut to shape', color: 'Obsidian', edge: 'White', size: 24 } },
+  { f: 'cut-blossom.webp', r: 0.783, edge: '#17151a', t: 'Cherry blossom', d: 'Pink blossoms over camo, with a thick black edge.', a: 'Cherry blossom resin piece', make: { mode: 'pic', shape: 'Cut to shape', color: 'Prickly pear', edge: 'Black', size: 24 } },
+  { f: 'cut-stickers.webp', r: 0.793, edge: '#d9d6cf', t: 'Sticker collage', d: 'A whole collection of stickers in one piece.', a: 'Sticker collage resin piece', make: { mode: 'pic', shape: 'Cut to shape', color: 'Night bloom', edge: 'White', size: 24 } },
+  { f: 'cut-heart.webp', r: 0.83, edge: '#d9d6cf', t: 'Torn heart', d: 'Torn polka dots, stitches, safety pins and a red heart.', a: 'Torn heart resin piece', make: { mode: 'pic', shape: 'Cut to shape', color: 'Ember', edge: 'White', size: 24 } },
+  { f: 'cut-bandana.webp', r: .717, edge: '#d9d6cf', t: 'Bandana', d: 'Black and white bandana print from edge to edge.', a: 'Bandana resin piece', make: { mode: 'pic', shape: 'Cut to shape', color: 'Obsidian', edge: 'White', size: 24 } },
+  { f: 'cut-camo.webp', r: 1.058, edge: '#d9d6cf', t: 'Camo hug', d: 'A gray figure, green camo and a pink burst, cut to shape.', a: 'Camo hug resin piece', make: { mode: 'pic', shape: 'Cut to shape', color: 'Agave', edge: 'White', size: 24 } }];
+const PIECES = [...WORK, ...LINEUP], slugOf = w => 'piece-' + w.f.slice(4, -5); // each piece has its own page at #piece-name
 
 let D = { mode: 'words', t: DEF, font: 'Heavy', shape: 'Cut to shape', color: 'Canyon', finish: 'Poured', edge: 'White', size: 36, led: true, room: 'Garage' };
 let pic = null, wall = null, tab = 'design', poured = 1, touched = false, night = true, off = { x: 0, y: 0 }, geo = null;
@@ -376,34 +381,45 @@ $('clear').addEventListener('click', () => { mine = []; keep(); shelf() });
 // Each piece hangs in 3D: a stack of slices makes the thickness, and a sheen slides over the face as it turns
 const dir = phone ? 'img/phone/' : 'img/', cuts = phone ? 5 : 9;
 const slab = (f, alt) => `<span class="spin" data-m="${dir + f}"><i class="cast"><i></i></i>${Array.from({ length: cuts }, (_, n) => `<i class="side" style="transform:translateZ(${-22 + n * 20.8 / (cuts - 1)}px)"></i>`).join('')}<img src="${dir + f}" alt="${esc(alt)}" loading="lazy" decoding="async"><i class="sheen"></i></span>`;
-$('hang').innerHTML = WORK.map((w, i) => `<li${w.glow ? ' class="glows"' : ''} style="--r:${w.r};--e:${w.edge};--k:${w.glow || '#000'}"><button type="button" class="obj" data-i="${i}" aria-label="${w.ask ? 'Get a quote for one' : 'Make one'} like ${esc(w.t)}">${slab(w.f, w.a)}</button><div><h3>${esc(w.t)}</h3><p>${esc(w.d)}</p><button type="button" class="btn" data-i="${i}">${w.ask ? phone ? 'I want one' : 'I want one like this' : phone ? 'Make mine' : 'Make one like this'}</button></div></li>`).join('');
-$('hang').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) { const w = WORK[b.dataset.i]; w.ask ? want(w) : start(w.make) } });
+$('hang').innerHTML = WORK.map((w, i) => `<li${w.glow ? ' class="glows"' : ''} style="--r:${w.r};--e:${w.edge};--k:${w.glow || '#000'}"><button type="button" class="obj" data-i="${i}" aria-label="See ${esc(w.t)}">${slab(w.f, w.a)}</button><div><h3>${esc(w.t)}</h3><p>${esc(w.d)}</p><button type="button" class="btn" data-i="${i}">${phone ? 'I want one' : 'I want one like this'}</button></div></li>`).join('');
+$('line-l').innerHTML = LINEUP.map((d, i) => `<li style="--r:${d.r};--e:${d.edge};--k:#000"><button type="button" class="obj" data-i="${i}" aria-label="See ${d.t}">${slab(d.f, d.a)}<b>${d.t}</b></button></li>`).join('');
+for (const [id, list] of [['hang', WORK], ['line-l', LINEUP]]) $(id).addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) goPiece(list[b.dataset.i]) });
 
-/* ---------- "I want one like this": a quote for a finished piece, nothing to design ---------- */
-let wanted = null;
+/* ---------- A page for every piece. The address picks it, so each one can be linked and Back works ---------- */
+let wanted = null, came = false, twirl = () => { };
 opts('w-size', ['24 in', '36 in', '48 in', 'Not sure'], 'wsize');
-function want(w) {
-  wanted = w; $('w-img').src = dir + w.f; $('w-img').alt = w.a; $('w-t').textContent = w.t; $('w-note').value = ''; $('w-note').placeholder = w.ask; $('w-said').textContent = ''; $('w-said').classList.remove('good');
-  $('wsize-36in').checked = true; if ($('w-send')) { $('w-send').hidden = false; $('w-name').value = $('q-name').value; $('w-email').value = $('q-email').value } // these are gone when the form is off
-  $('want').showModal(); $('w-t').focus();
+function goPiece(w) { came = true; location.hash = slugOf(w) }
+function route() {
+  const w = PIECES.find(p => '#' + slugOf(p) === location.hash), d = $('want'); if (!w) { if (d.open) d.close(); return }
+  wanted = w; const own = !!w.ask, pour = pourOf(w.make.color);
+  $('w-t').textContent = w.t; $('w-d').textContent = w.d; $('w-l').textContent = own ? "Anything you'd change?" : 'What should yours have on it?'; $('w-note').value = ''; $('w-note').placeholder = own ? w.ask : 'Your logo, your art, your idea'; $('w-note').required = !own; $('w-why').hidden = own;
+  $('w-art').innerHTML = `<div class="${w.glow ? 'glows' : ''}" style="--r:${w.r};--e:${w.edge};--k:${w.glow || '#000'}"><div class="obj">${slab(w.f, w.a).replace('loading="lazy"', '')}</div></div>`; const sp = $('w-art').querySelector('.spin'); sp.style.setProperty('--m', `url(${sp.dataset.m})`); sp.classList.add('in'); twirl($('w-art').firstChild);
+  $('w-art').style.backgroundImage = `radial-gradient(circle,#0000 20%,#000b 95%)${pour ? `,url(${pour.u})` : ''}`;
+  $('w-more').innerHTML = PIECES.filter(p => p !== w).map(p => `<a href="#${slugOf(p)}"><img src="img/phone/${p.f}" alt="" loading="lazy"><span>${p.t}</span></a>`).join('');
+  $('w-said').textContent = ''; $('w-said').classList.remove('good'); $('wsize-36in').checked = true; if ($('w-send')) { $('w-send').hidden = false; $('w-name').value ||= $('q-name').value; $('w-email').value ||= $('q-email').value } // these are gone when the form is off
+  if (!d.open) d.showModal(); document.documentElement.classList.add('paged'); d.scrollTop = 0; $('w-t').focus({ preventScroll: true });
 }
-const wantRows = () => [['Piece', `One like "${wanted.t}"`], ['Size', document.querySelector('[name=wsize]:checked').value], ['Changes', val('w-note') || 'none, as shown']];
+const plain = () => { try { history.replaceState(null, '', location.pathname + location.search) } catch { location.hash = 'show' } };
+const leave = () => { if (came) { came = false; history.back() } else { plain(); route() } };
+addEventListener('hashchange', route);
+$('want').addEventListener('close', () => { document.documentElement.classList.remove('paged'); $('w-art').innerHTML = ''; live?.go() });
+$('want').addEventListener('cancel', e => { e.preventDefault(); leave() });
+$('w-x').addEventListener('click', leave);
+$('w-own').addEventListener('click', () => { came = false; plain(); $('want').close(); start(wanted.make) });
+const wantRows = () => [['Piece', wanted.ask ? `One like "${wanted.t}"` : `My own art, in the style of "${wanted.t}"`], ['Size', document.querySelector('[name=wsize]:checked').value], [wanted.ask ? 'Changes' : 'What goes on it', val('w-note') || (wanted.ask ? 'none, as shown' : 'not sure yet')]];
 const wantText = () => ['Hi! I saw this on your site and I want one like it.', '', ...wantRows().map(([k, v]) => `${k}: ${v}`), '', "What's the price and the deposit?"].join('\n');
-$('want').addEventListener('submit', async e => {
+$('w-form').addEventListener('submit', async e => {
   e.preventDefault(); const b = $('w-send'), say = (t, good) => { $('w-said').textContent = t; $('w-said').classList.toggle('good', !!good) };
   if (framed) return say('This is a preview, so nothing was sent. On the live site, this goes to his email.');
   if (!QUOTE.form) return $('w-dm').click();
-  const f = new FormData(); f.append('name', val('w-name')); f.append('email', val('w-email')); wantRows().forEach(r => f.append(...r)); f.append('See it', new URL(`img/${wanted.f}`, location.href.split('#')[0]).href); f.append('_subject', `Quote request: one like ${wanted.t}`); f.append('_gotcha', $('w-trap').value);
+  const f = new FormData(); f.append('name', val('w-name')); f.append('email', val('w-email')); wantRows().forEach(r => f.append(...r)); f.append('See it', location.origin + location.pathname + '#' + slugOf(wanted)); f.append('_subject', `Quote request: one like ${wanted.t}`); f.append('_gotcha', $('w-trap').value);
   $('q-name').value = val('w-name'); $('q-email').value = val('w-email'); b.disabled = true; b.textContent = 'Sending…'; say('');
   try { await post(f); b.hidden = true; say("Sent. You'll get a price back by email.", 1); navigator.vibrate?.(14) } catch { say("That didn't send. Try again, or tap DM below.") }
   b.disabled = false; b.textContent = 'Get my quote';
 });
 $('w-dm').addEventListener('click', () => copyOut(wantText(), ok => $('w-said').textContent = ok ? 'Copied. Paste it in the chat.' : `Send this in the chat: ${wantRows().map(r => r[1]).join(', ')}`));
-$('w-own').addEventListener('click', () => { $('want').close(); start(wanted.make) });
-$('w-x').addEventListener('click', () => $('want').close()); $('want').addEventListener('click', e => { if (e.target === $('want')) $('want').close() });
+$('w-share').hidden = framed; $('w-share').addEventListener('click', () => { const url = location.href; if (phone && navigator.share) navigator.share({ title: `${wanted.t}, AZ Epoxy Art`, url }).catch(() => { }); else copyOut(url, ok => $('w-said').textContent = ok ? 'Link copied.' : url) });
 if (!framed && !QUOTE.form) { ['w-name', 'w-email', 'w-send'].forEach(i => $(i).remove()); $('w-dm').className = 'btn' }
-$('line-l').innerHTML = LINEUP.map((d, i) => `<li style="--r:${d.r};--e:${d.e};--k:#000"><button type="button" class="obj" data-i="${i}" aria-label="Make one like ${d.n}">${slab(d.f, d.n)}<b>${d.n}</b></button></li>`).join('');
-$('line-l').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { const d = LINEUP[b.dataset.i]; start({ mode: 'pic', shape: 'Cut to shape', color: d.c, edge: d.n === 'Cherry blossom' ? 'Black' : 'White', size: 24 }) } });
 { // the 3D sides wait until a piece is about to come on screen
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); const p = e.target; p.style.setProperty('--m', `url(${p.dataset.m})`); p.classList.add('in') } }), { rootMargin: '500px' }); all('.spin').forEach(p => io.observe(p));
 }
@@ -412,8 +428,8 @@ $('line-l').addEventListener('click', e => { const b = e.target.closest('button'
   if (phone && !calm && self.DeviceOrientationEvent && !DeviceOrientationEvent.requestPermission) addEventListener('deviceorientation', e => { const c = v => Math.max(-22, Math.min(22, v || 0)); gx = c(e.gamma) * .8; gy = c((e.beta || 45) - 45) * .5 }, { passive: true });
   const near = new Set(), io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? near.add(e.target) : near.delete(e.target)); if (near.size && !run) turn(0) }, { rootMargin: '80px' }); let run = 0, mx = -1, my = -1;
   const put = (li, x, y) => { const s = li.querySelector('.spin'); li.X = (li.X || 0) + (x - (li.X || 0)) * .09; li.Y = (li.Y || 0) + (y - (li.Y || 0)) * .09; s.style.transform = `rotateX(${li.X}deg) rotateY(${li.Y}deg)`; s.style.setProperty('--g', `${50 - li.Y * 2.6 + li.X * 1.6}%`) };
-  const turn = now => { near.forEach(li => { const b = li.firstChild.getBoundingClientRect(), i = [...li.parentNode.children].indexOf(li), on = mx > b.left - 60 && mx < b.right + 60 && my > b.top - 60 && my < b.bottom + 60, off = (b.top + b.height / 2 - innerHeight / 2) / innerHeight; on ? put(li, -((my - b.top) / b.height - .5) * 26, ((mx - b.left) / b.width - .5) * 42) : put(li, off * 22 - gy + Math.sin(now / 1900 + i) * 3, gx + (i % 2 ? -1 : 1) * 21 * Math.cos(now / 2600 + i * 1.3) + off * (i % 2 ? 16 : -16)) }); run = near.size ? requestAnimationFrame(turn) : 0 };
-  if (!calm) { all('#hang>li,#line-l>li').forEach(li => io.observe(li)); addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX; my = e.clientY } }, { passive: true }); addEventListener('scroll', () => mx = -1, { passive: true }) }
+  const turn = now => { near.forEach(li => { if (!li.isConnected) return near.delete(li); if (li.closest('dialog') === null && $('want').open) return; const b = li.firstChild.getBoundingClientRect(), i = [...li.parentNode.children].indexOf(li), on = mx > b.left - 60 && mx < b.right + 60 && my > b.top - 60 && my < b.bottom + 60, off = (b.top + b.height / 2 - innerHeight / 2) / innerHeight; on ? put(li, -((my - b.top) / b.height - .5) * 26, ((mx - b.left) / b.width - .5) * 42) : put(li, off * 22 - gy + Math.sin(now / 1900 + i) * 3, gx + (i % 2 ? -1 : 1) * 21 * Math.cos(now / 2600 + i * 1.3) + off * (i % 2 ? 16 : -16)) }); run = near.size ? requestAnimationFrame(turn) : 0 };
+  if (!calm) { twirl = el => { near.forEach(n => n.isConnected || near.delete(n)); io.observe(el) }; all('#hang>li,#line-l>li').forEach(li => io.observe(li)); addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX; my = e.clientY } }, { passive: true }); addEventListener('scroll', () => mx = -1, { passive: true }) }
 }
 all('[data-go]').forEach(b => b.addEventListener('click', () => { if (b.dataset.go === 'order' && touched && ready()) { if (poured < 1) { toStudio(); setTimeout(pour, 600) } else { tab = 'order'; sync(); toStudio() } } else { toStudio(); goTab('design') } }));
 { // the order bar: up whenever the opening, the studio and the last screen are all out of view
@@ -455,4 +471,5 @@ function boot(s) {
   const ready2 = Promise.all([need(FONTS.Heavy), need(FONTS[D.font])]); idle(() => ready2.then(() => { draw(); if (sent) toStudio(); const left = Object.keys(COLORS), next = () => { const n = left.shift(); if (n) { pourOf(n); idle(next) } }; idle(next) }));
 }
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
+route(); // opened straight to a piece's page
 }
